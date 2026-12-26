@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MirageCam</string>
+    <string name="app_name">swap.cam</string>
     <string name="module_description">Android virtual camera module</string>
     <string name="click_to_go_to_repo">Go to GitHub Repo</string>
     <string name="description">Visit the online repo for updates, tutorials, and feedback.</string>
@@ -97,7 +97,7 @@
 
     <!-- About Section -->
     <string name="about_title">About</string>
-    <string name="about_app_name">MirageCam</string>
+    <string name="about_app_name">swap.cam</string>
     <string name="about_version">Version %s</string>
     <string name="about_build_time">Build Time: %s</string>
     <string name="about_desc">Virtual Camera Module based on Xposed Framework</string>

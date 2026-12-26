@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MirageCam</string>
+    <string name="app_name">swap.cam</string>
     <string name="module_description">安卓虚拟摄像头</string>
     <string name="click_to_go_to_repo">前往 GitHub 仓库</string>
     <string name="description">请访问在线仓库查看最新更新、使用教程及反馈问题</string>
@@ -102,7 +102,7 @@
 
     <!-- About Section -->
     <string name="about_title">关于</string>
-    <string name="about_app_name">MirageCam</string>
+    <string name="about_app_name">swap.cam</string>
     <string name="about_version">版本 %s</string>
     <string name="about_build_time">构建时间: %s</string>
     <string name="about_desc">基于 Xposed 框架的虚拟摄像头模块</string>
