@@ -20,9 +20,20 @@ public class NativeAudioHook {
     private static native boolean nativeInit();
     private static native void nativeRelease();
 
+    /** Whole decoded clip, handed to native once; native pre-converts it to the stream format. */
+    private static native void nativeSetPcm(short[] pcm, int sampleRate, int channels);
+    private static native void nativeClearPcm();
+    /** Real AudioRecord format, so native can convert before the audio thread ever reads. */
+    private static native void nativeNoteStreamFormat(int sampleRate, int channels, int javaEncoding);
+    private static native void nativeSetInjectEnabled(boolean enabled);
+    private static native boolean nativeAudioRecordHookActive();
+
     /** The module's own package, the only place this library is shipped. */
     private static final String MODULE_PACKAGE = "io.github.zensu357.camswap";
     private static final String LIB_NAME = "libcamswap-native-hook.so";
+    private static volatile boolean nativeAvailable = false;
+    /** True while the libaudioclient hook is installed, fed and switched on. */
+    private static volatile boolean recordPathActive = false;
     private static volatile String loadedFrom = "";
     private static volatile String lastError = "";
     private static final java.util.concurrent.atomic.AtomicBoolean failureToastShown =
@@ -46,6 +57,7 @@ public class NativeAudioHook {
                 LogUtil.log(TAG + " native hook library could not be loaded: " + detail);
             } else {
                 boolean ok = nativeInit();
+                nativeAvailable = ok;
                 detail = loadedFrom + (ok ? "" : " (nativeInit=false)");
                 LogUtil.log(TAG + " init result=" + ok + " (library: " + loadedFrom + ")");
             }
@@ -56,6 +68,7 @@ public class NativeAudioHook {
         if (!loaded) {
             showFailureToastOnce();
         }
+        syncGate();
     }
 
     /**
@@ -190,6 +203,89 @@ public class NativeAudioHook {
             nativeRelease();
         } catch (Throwable t) {
             LogUtil.log(TAG + " release failed: " + t);
+        }
+    }
+
+    /**
+     * Hands the decoded clip to native once. The audio thread then only memcpys, so there is
+     * no JNI, no allocation and no lock on the capture path.
+     */
+    public static void setPcm(short[] pcm, int sampleRate, int channels) {
+        if (!nativeAvailable) {
+            return;
+        }
+        try {
+            nativeSetPcm(pcm, sampleRate, channels);
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " setPcm failed: " + t);
+        }
+        refreshActive();
+    }
+
+    public static void clearPcm() {
+        if (!nativeAvailable) {
+            recordPathActive = false;
+            return;
+        }
+        try {
+            nativeClearPcm();
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " clearPcm failed: " + t);
+        }
+        refreshActive();
+    }
+
+    /** Called from the AudioRecord constructor/build/startRecording hooks. */
+    public static void noteStreamFormat(int sampleRate, int channels, int javaEncoding) {
+        if (!nativeAvailable) {
+            return;
+        }
+        try {
+            nativeNoteStreamFormat(sampleRate, channels, javaEncoding);
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " noteStreamFormat failed: " + t);
+        }
+        refreshActive();
+    }
+
+    /**
+     * Pushes the current state into native. Injection is on only while the clip's audio is the
+     * active source; in the microphone state the hook returns the untouched buffer.
+     */
+    public static void syncGate() {
+        boolean on = false;
+        try {
+            on = MicrophoneHandler.isMicHookEnabledStatic()
+                    && ConfigManager.MIC_MODE_REPLACE.equals(MicrophoneHandler.getMicHookModeStatic());
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " gate read failed: " + t);
+        }
+        if (!nativeAvailable) {
+            recordPathActive = false;
+            return;
+        }
+        try {
+            nativeSetInjectEnabled(on);
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " setInjectEnabled failed: " + t);
+        }
+        refreshActive();
+    }
+
+    /** Cheap volatile read for the Java read hooks: skip their own substitution when native runs. */
+    public static boolean isNativeRecordPathActive() {
+        return recordPathActive;
+    }
+
+    private static void refreshActive() {
+        if (!nativeAvailable) {
+            recordPathActive = false;
+            return;
+        }
+        try {
+            recordPathActive = nativeAudioRecordHookActive();
+        } catch (Throwable t) {
+            recordPathActive = false;
         }
     }
 

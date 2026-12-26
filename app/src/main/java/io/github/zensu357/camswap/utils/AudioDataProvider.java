@@ -11,6 +11,8 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
 
+import io.github.zensu357.camswap.NativeAudioHook;
+
 /**
  * 音频数据提供器 —— 解码本地音频文件为 PCM 数据并提供给 MicrophoneHandler。
  * <p>
@@ -323,6 +325,9 @@ public class AudioDataProvider {
                 LogUtil.log(TAG + " 解码完成: " + totalSamples + " samples ("
                         + (audioDurationMs / 1000) + "s, " + audioDurationMs + "ms)");
 
+                // 交给 native 侧预转换一次；音频线程之后只做 memcpy。
+                pushPcmToNative(pcmData, pcmSampleRate, pcmChannels);
+
                 return true;
 
             } catch (Exception e) {
@@ -352,6 +357,22 @@ public class AudioDataProvider {
                 }
             }
         }
+    }
+
+    /**
+     * 把整段 PCM 交给 native hook，在后台线程做一次重采样/声道转换，
+     * 避免占用解码锁，也避免音频线程上出现 JNI 和分配。
+     */
+    private static void pushPcmToNative(final short[] pcm, final int sampleRate, final int channels) {
+        if (pcm == null || pcm.length == 0 || sampleRate <= 0 || channels <= 0) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                NativeAudioHook.setPcm(pcm, sampleRate, channels);
+            }
+        }, "CS-PcmPush").start();
     }
 
     /**
@@ -391,6 +412,7 @@ public class AudioDataProvider {
             playbackPosition = 0;
             audioDurationMs = 0;
         }
+        NativeAudioHook.clearPcm();
     }
 
     /**

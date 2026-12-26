@@ -351,6 +351,9 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        if (NativeAudioHook.isNativeRecordPathActive()) {
+            return; // libaudioclient hook already substituted this buffer
+        }
         AudioRecordParams p = getParams(audioRecord);
 
         logReadCall(result, methodTag);
@@ -371,6 +374,9 @@ public class MicrophoneHandler implements ICameraHandler {
             String methodTag) {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
+        }
+        if (NativeAudioHook.isNativeRecordPathActive()) {
+            return; // libaudioclient hook already substituted this buffer
         }
         AudioRecordParams p = getParams(audioRecord);
 
@@ -443,6 +449,8 @@ public class MicrophoneHandler implements ICameraHandler {
 
                         recordParamsMap.put(chain.getThisObject(),
                                 new AudioRecordParams(audioSource, sampleRate, channelConfig, audioFormat, bufferSize));
+                        NativeAudioHook.noteStreamFormat(sampleRate,
+                                AudioRecordParams.getChannelCount(channelConfig), audioFormat);
                         preloadAudioAsync();
                     } catch (Throwable t) {
                         LogUtil.log(TAG + " AudioRecord 构造函数 after 异常: " + t);
@@ -473,6 +481,8 @@ public class MicrophoneHandler implements ICameraHandler {
 
                 recordParamsMap.put(result,
                         new AudioRecordParams(0, sampleRate, channelConfig, audioFormat, bufferSize));
+                NativeAudioHook.noteStreamFormat(sampleRate,
+                        AudioRecordParams.getChannelCount(channelConfig), audioFormat);
                 preloadAudioAsync();
             } catch (Throwable t) {
                 LogUtil.log(TAG + " 获取 Builder 创建的 AudioRecord 参数失败: " + t);
@@ -496,6 +506,9 @@ public class MicrophoneHandler implements ICameraHandler {
             try {
                 LogUtil.log(TAG + " AudioRecord.startRecording() 被调用, micHook="
                         + isMicHookEnabled() + " mode=" + getMicHookMode());
+                AudioRecordParams p = getParams(chain.getThisObject());
+                NativeAudioHook.noteStreamFormat(p.sampleRate, p.channelCount, p.audioFormat);
+                NativeAudioHook.syncGate();
                 preloadAudioAsync();
             } catch (Throwable t) {
                 LogUtil.log(TAG + " startRecording before 异常: " + t);
@@ -599,6 +612,9 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        if (NativeAudioHook.isNativeRecordPathActive()) {
+            return; // libaudioclient hook already substituted this buffer
+        }
         int pos = buffer.position();
         AudioRecordParams p = getParams(audioRecord);
 
@@ -627,6 +643,9 @@ public class MicrophoneHandler implements ICameraHandler {
             String methodTag) {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
+        }
+        if (NativeAudioHook.isNativeRecordPathActive()) {
+            return; // libaudioclient hook already substituted this buffer
         }
         AudioRecordParams p = getParams(audioRecord);
 

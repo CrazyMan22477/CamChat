@@ -146,6 +146,7 @@ public class HookMain {
                 @Override
                 public void onAudioStateChanged(boolean playVideoSound) {
                     playerManager.applyAudioVolume(playVideoSound);
+                    NativeAudioHook.syncGate();
                 }
             });
             configWatcher.init(context);

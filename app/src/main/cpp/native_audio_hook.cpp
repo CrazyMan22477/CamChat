@@ -1,5 +1,6 @@
 #include "native_audio_hook.h"
 #include "pcm_bridge.h"
+#include "hook_audiorecord.h"
 #include <android/log.h>
 #include <jni.h>
 
@@ -29,8 +30,9 @@ Java_io_github_zensu357_camswap_NativeAudioHook_nativeInit(JNIEnv* env, jclass c
 
     install_aaudio_hooks();
     install_opensles_hooks();
+    const bool arecord_ok = install_audiorecord_hooks();
 
-    LOGI("nativeInit: all hooks installed");
+    LOGI("nativeInit: hooks installed (audiorecord=%d)", arecord_ok ? 1 : 0);
     return JNI_TRUE;
 }
 
