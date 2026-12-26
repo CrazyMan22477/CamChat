@@ -55,6 +55,7 @@ public class SurfaceRelay implements SurfaceTexture.OnFrameAvailableListener {
 
     // State
     private volatile int mRotationDegrees = 0;
+    private volatile boolean mMirror = false;
     private volatile boolean mReleased = false;
     private boolean mInitialized = false;
 
@@ -116,6 +117,11 @@ public class SurfaceRelay implements SurfaceTexture.OnFrameAvailableListener {
         mRotationDegrees = ((degrees % 360) + 360) % 360;
     }
 
+    /** Draws the video mirrored on the horizontal axis. */
+    public void setMirror(boolean mirror) {
+        mMirror = mirror;
+    }
+
     @Override
     public void onFrameAvailable(SurfaceTexture surfaceTexture) {
         if (mReleased || !mInitialized)
@@ -159,6 +165,9 @@ public class SurfaceRelay implements SurfaceTexture.OnFrameAvailableListener {
                 Matrix.setIdentityM(mRotMatrix, 0);
             } else {
                 Matrix.setRotateM(mRotMatrix, 0, -mRotationDegrees, 0, 0, 1.0f);
+            }
+            if (mMirror) {
+                Matrix.scaleM(mRotMatrix, 0, -1.0f, 1.0f, 1.0f);
             }
 
             GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);

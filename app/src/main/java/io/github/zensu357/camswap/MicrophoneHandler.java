@@ -97,6 +97,11 @@ public class MicrophoneHandler implements ICameraHandler {
 
     private static boolean isMicHookEnabled() {
         try {
+            // The microphone is only touched while the clip's audio is the active source.
+            // In the mic state the whole path stays untouched: original buffers, no fill, no delay.
+            if (!VideoManager.getConfig().getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false)) {
+                return false;
+            }
             return VideoManager.getConfig().getBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false);
         } catch (Exception e) {
             return false;

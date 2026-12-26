@@ -22,6 +22,8 @@ public final class ConfigWatcher {
         void onMediaSourceChanged();
 
         void onRotationChanged(int degrees);
+
+        void onAudioStateChanged(boolean playVideoSound);
     }
 
     private final Callback callback;
@@ -130,6 +132,7 @@ public final class ConfigWatcher {
         String oldMode = config.getString(ConfigManager.KEY_REPLACE_MODE, ConfigManager.REPLACE_MODE_VIDEO);
         boolean oldFpd = config.getBoolean(ConfigManager.KEY_FORCE_PRIVATE_DIR, false);
         int oldRotation = config.getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
+        boolean oldPlaySound = config.getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
         // Stream config snapshots
         String oldSourceType = config.getString(ConfigManager.KEY_MEDIA_SOURCE_TYPE, ConfigManager.MEDIA_SOURCE_LOCAL);
         String oldStreamUrl = config.getString(ConfigManager.KEY_STREAM_URL, "");
@@ -142,6 +145,7 @@ public final class ConfigWatcher {
         String newMode = config.getString(ConfigManager.KEY_REPLACE_MODE, ConfigManager.REPLACE_MODE_VIDEO);
         boolean newFpd = config.getBoolean(ConfigManager.KEY_FORCE_PRIVATE_DIR, false);
         int newRotation = config.getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
+        boolean newPlaySound = config.getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
         // Stream config new values
         String newSourceType = config.getString(ConfigManager.KEY_MEDIA_SOURCE_TYPE, ConfigManager.MEDIA_SOURCE_LOCAL);
         String newStreamUrl = config.getString(ConfigManager.KEY_STREAM_URL, "");
@@ -162,11 +166,18 @@ public final class ConfigWatcher {
             VideoManager.updateVideoPath(false);
             callback.onMediaSourceChanged();
             LogUtil.log("【CS】配置更新: 媒体源变化，重启播放器");
-        } else if (oldRotation != newRotation) {
-            LogUtil.log("【CS】配置更新: 旋转 " + newRotation + "°");
-            callback.onRotationChanged(newRotation);
         } else {
-            LogUtil.log("【CS】配置更新: 无变化");
+            if (oldRotation != newRotation) {
+                LogUtil.log("【CS】配置更新: 旋转 " + newRotation + "°");
+                callback.onRotationChanged(newRotation);
+            }
+            if (oldPlaySound != newPlaySound) {
+                LogUtil.log("【CS】配置更新: 音频状态 " + newPlaySound);
+                callback.onAudioStateChanged(newPlaySound);
+            }
+            if (oldRotation == newRotation && oldPlaySound == newPlaySound) {
+                LogUtil.log("【CS】配置更新: 无变化");
+            }
         }
     }
 

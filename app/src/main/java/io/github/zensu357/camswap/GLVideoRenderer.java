@@ -62,6 +62,7 @@ public class GLVideoRenderer implements SurfaceTexture.OnFrameAvailableListener 
 
     // State
     private volatile int mRotationDegrees = 0;
+    private volatile boolean mMirror = false;
     private volatile boolean mReleased = false;
     private boolean mInitialized = false;
     private volatile int mSurfaceWidth = 0;
@@ -155,6 +156,14 @@ public class GLVideoRenderer implements SurfaceTexture.OnFrameAvailableListener 
         return mRotationDegrees;
     }
 
+    /**
+     * Draws the video mirrored on the horizontal axis. The host app mirrors the front camera
+     * preview itself, so the injected clip is pre-mirrored for the preview to read correctly.
+     */
+    public void setMirror(boolean mirror) {
+        mMirror = mirror;
+    }
+
     @Override
     public void onFrameAvailable(SurfaceTexture surfaceTexture) {
         if (mReleased || !mInitialized)
@@ -211,6 +220,9 @@ public class GLVideoRenderer implements SurfaceTexture.OnFrameAvailableListener 
             Matrix.setIdentityM(mRotMatrix, 0);
         } else {
             Matrix.setRotateM(mRotMatrix, 0, -mRotationDegrees, 0, 0, 1.0f);
+        }
+        if (mMirror) {
+            Matrix.scaleM(mRotMatrix, 0, -1.0f, 1.0f, 1.0f);
         }
 
         // Query surface dimensions for viewport

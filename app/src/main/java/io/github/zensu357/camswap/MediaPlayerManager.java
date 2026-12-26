@@ -390,6 +390,34 @@ public final class MediaPlayerManager {
      * 旋转偏移已更新的通知。渲染器保持 0° 旋转（应用自行处理预览旋转），
      * rotation_offset 仅在 captureFrameForYuv 中应用于 YUV 截帧/JPEG。
      */
+    /**
+     * Applies the current audio state to the live preview players without restarting playback:
+     * the clip keeps playing in both states, only its volume follows the switch.
+     */
+    void applyAudioVolume(boolean playVideoSound) {
+        float volume = playVideoSound ? 1f : 0f;
+        setPlayerVolume(c2_player, volume);
+        setPlayerVolume(c2_player_1, volume);
+        if (streamBackend != null) {
+            try {
+                streamBackend.setVolume(volume);
+            } catch (Throwable ignored) {
+            }
+        }
+        LogUtil.log("【CS】音频状态已应用: 预览播放器音量=" + volume);
+    }
+
+    private void setPlayerVolume(MediaPlayer player, float volume) {
+        if (player == null) {
+            return;
+        }
+        try {
+            player.setVolume(volume, volume);
+        } catch (Throwable t) {
+            LogUtil.log("【CS】设置播放器音量失败: " + t);
+        }
+    }
+
     void updateRotation(int degrees) {
         final int normalized = ((degrees % 360) + 360) % 360;
         int applied = 0;
@@ -509,6 +537,9 @@ public final class MediaPlayerManager {
             if (rendererRef[0] != null) {
                 player.setSurface(rendererRef[0].getInputSurface());
                 rendererRef[0].setRotation(rotation);
+                if (tag.startsWith("c2_preview")) {
+                    rendererRef[0].setMirror(true);
+                }
                 LogUtil.log("【CS】【GL】[" + tag + "] 成功挂载 GL 渲染器 (旋转:" + rotation + "°, InputSurface: "
                         + rendererRef[0].getInputSurface() + ")");
             } else {
@@ -517,6 +548,9 @@ public final class MediaPlayerManager {
                 if (relayRef[0] != null) {
                     player.setSurface(relayRef[0].getInputSurface());
                     relayRef[0].setRotation(rotation);
+                    if (tag.startsWith("c2_preview")) {
+                        relayRef[0].setMirror(true);
+                    }
                     LogUtil.log("【CS】【Relay】[" + tag + "] 挂载 Relay 渲染器成功 (旋转:" + rotation + "°)");
                 } else {
                     player.setSurface(targetSurface);

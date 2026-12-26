@@ -142,6 +142,11 @@ public class HookMain {
                     playerManager.updateRotation(degrees);
                     camera2Hook.restartYuvDecoderForSourceChange();
                 }
+
+                @Override
+                public void onAudioStateChanged(boolean playVideoSound) {
+                    playerManager.applyAudioVolume(playVideoSound);
+                }
             });
             configWatcher.init(context);
         }

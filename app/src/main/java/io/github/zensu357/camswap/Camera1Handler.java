@@ -215,6 +215,7 @@ public class Camera1Handler implements ICameraHandler {
             HookMain.playerManager.mplayer1.setSurface(renderer.getInputSurface());
             int rotation = VideoManager.getConfig().getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
             renderer.setRotation(rotation);
+            renderer.setMirror(true);
         } else {
             HookMain.playerManager.mplayer1.setSurface(HookMain.ori_holder.getSurface());
         }
@@ -270,6 +271,7 @@ public class Camera1Handler implements ICameraHandler {
             HookMain.playerManager.mMediaPlayer.setSurface(renderer.getInputSurface());
             int rotation = VideoManager.getConfig().getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
             renderer.setRotation(rotation);
+            renderer.setMirror(true);
         } else {
             HookMain.playerManager.mMediaPlayer.setSurface(HookMain.mSurface);
         }
