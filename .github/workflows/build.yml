@@ -76,14 +76,14 @@ jobs:
           "$BT/apksigner" sign --ks /tmp/sign/release.jks \
             --ks-pass "pass:camswap12345" --key-pass "pass:camswap12345" \
             --ks-key-alias "camswap" \
-            --out swap.cam-1.1.apk "$APK"
-          "$BT/apksigner" verify --print-certs swap.cam-1.1.apk
-          sha256sum swap.cam-1.1.apk
+            --out swap.cam-1.2.apk "$APK"
+          "$BT/apksigner" verify --print-certs swap.cam-1.2.apk
+          sha256sum swap.cam-1.2.apk
 
       - name: Inspect the identity
         run: |
           BT="$ANDROID_HOME/build-tools/36.0.0"
-          APK=swap.cam-1.1.apk
+          APK=swap.cam-1.2.apk
           {
             echo "### Identity read back from the built file"
             "$BT/aapt2" dump badging "$APK" | grep -iE "^package:|^application:" | head -5
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: swapcam-apk
-          path: swap.cam-1.1.apk
+          path: swap.cam-1.2.apk
           if-no-files-found: error
 
       - name: Stage the release as a draft
@@ -103,7 +103,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          gh release delete v1.1 --yes 2>/dev/null || true
-          gh release create v1.1 swap.cam-1.1.apk --draft \
-            --title "swap.cam 1.1" \
-            --notes "الواجهة عربي مع اختيار اللغة، تدوير الفيديو من الإعدادات، والزرار الثالث في الزر العائم بيبدّل بين المايك وصوت الفيديو. اسم وشكل جديد، ومن غير زرار قناة التلجرام."
+          gh release delete v1.2 --yes 2>/dev/null || true
+          gh release create v1.2 swap.cam-1.2.apk --draft \
+            --title "swap.cam 1.2" \
+            --notes "الواجهة عربي مع اختيار اللغة، تدوير الفيديو من الإعدادات، وزرار الصوت في الزر العائم: صوت الفيديو = المقطع بيشتغل، والمايك = المقطع ساكت وصوته هو اللي بيخرج. اسم وشكل جديد، ومن غير زرار قناة التلجرام."
