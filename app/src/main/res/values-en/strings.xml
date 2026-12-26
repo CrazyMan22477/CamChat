@@ -133,6 +133,8 @@
     <string name="notif_channel_name">Camswap Control Service</string>
     <string name="notif_channel_desc">Show Camswap video control</string>
     <string name="overlay_action_rotate">Rotate</string>
+    <string name="overlay_action_audio_mic">Mic</string>
+    <string name="overlay_action_audio_video">Video audio</string>
     <string name="overlay_action_close">Close</string>
 
     <!-- Home Screen - Version Card -->

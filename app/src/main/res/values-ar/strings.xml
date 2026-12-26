@@ -132,6 +132,8 @@
     <string name="notif_channel_name">خدمة تحكم swap.cam</string>
     <string name="notif_channel_desc">عرض التحكم في فيديو swap.cam</string>
     <string name="overlay_action_rotate">دوران</string>
+    <string name="overlay_action_audio_mic">المايك</string>
+    <string name="overlay_action_audio_video">صوت الفيديو</string>
     <string name="overlay_action_close">إغلاق</string>
 
     <!-- Home Screen - Version Card -->

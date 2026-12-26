@@ -35,6 +35,7 @@ public class OverlayControlService extends Service {
     private FrameLayout rootView;
     private LinearLayout actionPanel;
     private TextView bubbleView;
+    private TextView audioButton;
     private WindowManager.LayoutParams layoutParams;
     private ValueAnimator snapAnimator;
     private boolean isExpanded;
@@ -111,6 +112,13 @@ public class OverlayControlService extends Service {
         actionPanel.addView(makeSpacer());
         actionPanel.addView(makeActionButton(getString(R.string.overlay_action_rotate), resolveMonetColor(0xFF7D5260),
                 v -> ControlActionHelper.rotateVideo(this)));
+        actionPanel.addView(makeSpacer());
+        audioButton = makeActionButton(getString(audioStateLabelRes()), resolveMonetColor(0xFF8A5A00),
+                v -> {
+                    ControlActionHelper.toggleAudioState(this);
+                    updateAudioStateLabel();
+                });
+        actionPanel.addView(audioButton);
 
         bubbleView = new TextView(this);
         bubbleView.setText("CS");
@@ -160,8 +168,21 @@ public class OverlayControlService extends Service {
         bubbleView = null;
     }
 
+    private int audioStateLabelRes() {
+        return ControlActionHelper.isVideoAudioState(this)
+                ? R.string.overlay_action_audio_video
+                : R.string.overlay_action_audio_mic;
+    }
+
+    private void updateAudioStateLabel() {
+        if (audioButton != null) {
+            audioButton.setText(getString(audioStateLabelRes()));
+        }
+    }
+
     private void toggleExpanded() {
         isExpanded = !isExpanded;
+        updateAudioStateLabel();
         if (actionPanel != null) {
             actionPanel.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
         }

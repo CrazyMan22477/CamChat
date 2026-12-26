@@ -34,6 +34,36 @@ public final class ControlActionHelper {
         return rotation;
     }
 
+    /** True when the microphone is replaced by the video's own audio track. */
+    public static boolean isVideoAudioState(Context context) {
+        ConfigManager configManager = new ConfigManager();
+        configManager.setContext(context);
+        configManager.forceReload();
+        return configManager.getBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false)
+                && ConfigManager.MIC_MODE_VIDEO_SYNC.equals(
+                        configManager.getString(ConfigManager.KEY_MIC_HOOK_MODE, ConfigManager.MIC_MODE_MUTE));
+    }
+
+    /**
+     * Switches the outgoing audio between his own microphone and the video's audio.
+     * Returns true when the video audio is now selected.
+     */
+    public static boolean toggleAudioState(Context context) {
+        ConfigManager configManager = new ConfigManager();
+        configManager.setContext(context);
+        configManager.forceReload();
+        boolean toVideo = !isVideoAudioState(context);
+        configManager.setBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
+        if (toVideo) {
+            configManager.setString(ConfigManager.KEY_MIC_HOOK_MODE, ConfigManager.MIC_MODE_VIDEO_SYNC);
+            configManager.setBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, true);
+        } else {
+            configManager.setBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false);
+        }
+        configManager.sendConfigBroadcast(context);
+        return toVideo;
+    }
+
     public static void setOverlayEnabled(Context context, boolean enabled) {
         ConfigManager configManager = new ConfigManager();
         configManager.setContext(context);
