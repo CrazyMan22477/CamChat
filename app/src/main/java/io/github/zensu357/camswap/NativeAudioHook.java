@@ -255,8 +255,12 @@ public class NativeAudioHook {
     public static void syncGate() {
         boolean on = false;
         try {
+            // The clip's audio is the active source in both "replace" and "video sync" modes;
+            // mute mode stays on the Java path so its silence is not turned into the clip.
+            final String mode = MicrophoneHandler.getMicHookModeStatic();
             on = MicrophoneHandler.isMicHookEnabledStatic()
-                    && ConfigManager.MIC_MODE_REPLACE.equals(MicrophoneHandler.getMicHookModeStatic());
+                    && (ConfigManager.MIC_MODE_REPLACE.equals(mode)
+                            || ConfigManager.MIC_MODE_VIDEO_SYNC.equals(mode));
         } catch (Throwable t) {
             LogUtil.log(TAG + " gate read failed: " + t);
         }
