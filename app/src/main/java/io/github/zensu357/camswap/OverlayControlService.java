@@ -124,8 +124,10 @@ public class OverlayControlService extends Service {
         actionPanel.addView(audioButton);
 
         bubbleView = new android.widget.ImageView(this);
-        bubbleView.setImageResource(R.mipmap.ic_launcher);
-        bubbleView.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        bubbleView.setImageResource(R.drawable.ic_bubble_camera);
+        bubbleView.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        int bubbleInset = dpScaled(11);
+        bubbleView.setPadding(bubbleInset, bubbleInset, bubbleInset, bubbleInset);
         bubbleView.setBackground(makeBubbleBackground());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             bubbleView.setElevation(dpScaled(6));

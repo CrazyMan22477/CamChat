@@ -20,17 +20,134 @@ public class NativeAudioHook {
     private static native boolean nativeInit();
     private static native void nativeRelease();
 
+    /** The module's own package, the only place this library is shipped. */
+    private static final String MODULE_PACKAGE = "io.github.zensu357.camswap";
+    private static final String LIB_NAME = "libcamswap-native-hook.so";
+    private static volatile String loadedFrom = "";
+
     /**
      * 初始化 native 音频 Hook。
      * 从 HookMain 的 Application.onCreate hook 中调用。
      */
     public static void init() {
+        init(HookMain.toast_content);
+    }
+
+    public static void init(android.content.Context hostContext) {
+        try {
+            if (!loadLibrary(hostContext)) {
+                LogUtil.log(TAG + " native hook library could not be loaded");
+                return;
+            }
+            boolean ok = nativeInit();
+            LogUtil.log(TAG + " init result=" + ok + " (library: " + loadedFrom + ")");
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " native hook library unavailable: " + t);
+        }
+    }
+
+    /**
+     * Loads the library out of this module's own APK.
+     *
+     * Inside the target app's process System.loadLibrary searches that app's library directory,
+     * where our .so does not exist, so the native hooks never install and the recorder path is
+     * never covered. The library is opened from the module APK instead: first straight out of the
+     * APK (the entry ships stored, so the linker can map it), then, where the linker refuses that,
+     * copied into the host app's own code cache and loaded by absolute path.
+     */
+    private static boolean loadLibrary(android.content.Context hostContext) {
         try {
             System.loadLibrary("camswap-native-hook");
-            boolean ok = nativeInit();
-            LogUtil.log(TAG + " init result=" + ok);
+            loadedFrom = "default search path";
+            return true;
+        } catch (Throwable first) {
+            LogUtil.log(TAG + " default load failed (" + first.getMessage() + "), loading from the module APK");
+        }
+        String apkPath = moduleApkPath(hostContext);
+        if (apkPath == null) {
+            LogUtil.log(TAG + " module APK not found for package " + MODULE_PACKAGE);
+            return false;
+        }
+        for (String abi : android.os.Build.SUPPORTED_ABIS) {
+            String entry = "lib/" + abi + "/" + LIB_NAME;
+            try {
+                System.load(apkPath + "!/" + entry);
+                loadedFrom = apkPath + "!/" + entry;
+                return true;
+            } catch (Throwable ignored) {
+            }
+            String extracted = extract(hostContext, apkPath, entry, abi);
+            if (extracted != null) {
+                try {
+                    System.load(extracted);
+                    loadedFrom = extracted;
+                    return true;
+                } catch (Throwable t) {
+                    LogUtil.log(TAG + " load from " + extracted + " failed: " + t);
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String moduleApkPath(android.content.Context hostContext) {
+        try {
+            android.content.pm.PackageManager pm =
+                    hostContext != null ? hostContext.getPackageManager() : null;
+            if (pm == null) {
+                return null;
+            }
+            android.content.pm.ApplicationInfo info = pm.getApplicationInfo(MODULE_PACKAGE, 0);
+            return info != null ? info.sourceDir : null;
         } catch (Throwable t) {
-            LogUtil.log(TAG + " native hook library unavailable: " + t.getMessage());
+            LogUtil.log(TAG + " could not resolve the module APK: " + t);
+            return null;
+        }
+    }
+
+    private static String extract(android.content.Context hostContext, String apkPath, String entry, String abi) {
+        if (hostContext == null) {
+            return null;
+        }
+        try {
+            java.io.File dir = new java.io.File(hostContext.getCodeCacheDir(), "ec-native-" + abi);
+            if (!dir.exists() && !dir.mkdirs()) {
+                return null;
+            }
+            java.io.File out = new java.io.File(dir, LIB_NAME);
+            if (out.exists() && out.length() > 0) {
+                return out.getAbsolutePath();
+            }
+            java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apkPath);
+            try {
+                java.util.zip.ZipEntry ze = zip.getEntry(entry);
+                if (ze == null) {
+                    return null;
+                }
+                java.io.InputStream in = zip.getInputStream(ze);
+                java.io.File tmp = new java.io.File(dir, LIB_NAME + ".tmp");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(tmp);
+                try {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fos.write(buf, 0, n);
+                    }
+                } finally {
+                    fos.close();
+                    in.close();
+                }
+                if (!tmp.renameTo(out)) {
+                    tmp.delete();
+                    return null;
+                }
+                return out.getAbsolutePath();
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " could not extract the library: " + t);
+            return null;
         }
     }
 
