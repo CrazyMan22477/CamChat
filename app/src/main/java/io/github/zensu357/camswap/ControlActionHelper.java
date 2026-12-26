@@ -43,18 +43,14 @@ public final class ControlActionHelper {
     }
 
     /**
-     * Switches between his own microphone (player silent) and the clip's audio playing out loud.
-     * The microphone setting itself is left untouched.
-     * Returns true when the video audio is now selected.
+     * Sets the outgoing audio state: true = the clip's audio, false = his own microphone.
+     * The value written here is the state; nothing is read back, so the caller can trust it.
      */
-    public static boolean toggleAudioState(Context context) {
+    public static void setVideoAudioState(Context context, boolean videoAudio) {
         ConfigManager configManager = new ConfigManager();
         configManager.setContext(context);
-        configManager.forceReload();
-        boolean toVideo = !configManager.getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
-        configManager.setBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, toVideo);
+        configManager.setBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, videoAudio);
         configManager.sendConfigBroadcast(context);
-        return toVideo;
     }
 
     public static void setOverlayEnabled(Context context, boolean enabled) {

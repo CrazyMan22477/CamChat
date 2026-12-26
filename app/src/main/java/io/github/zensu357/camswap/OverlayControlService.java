@@ -34,8 +34,9 @@ public class OverlayControlService extends Service {
     private LinearLayout contentContainer;
     private FrameLayout rootView;
     private LinearLayout actionPanel;
-    private TextView bubbleView;
+    private android.widget.ImageView bubbleView;
     private TextView audioButton;
+    private boolean videoAudioActive;
     private WindowManager.LayoutParams layoutParams;
     private ValueAnimator snapAnimator;
     private boolean isExpanded;
@@ -113,19 +114,18 @@ public class OverlayControlService extends Service {
         actionPanel.addView(makeActionButton(getString(R.string.overlay_action_rotate), resolveMonetColor(0xFF7D5260),
                 v -> ControlActionHelper.rotateVideo(this)));
         actionPanel.addView(makeSpacer());
+        videoAudioActive = ControlActionHelper.isVideoAudioState(this);
         audioButton = makeActionButton(getString(audioStateLabelRes()), resolveMonetColor(0xFF8A5A00),
                 v -> {
-                    ControlActionHelper.toggleAudioState(this);
+                    videoAudioActive = !videoAudioActive;
+                    ControlActionHelper.setVideoAudioState(this, videoAudioActive);
                     updateAudioStateLabel();
                 });
         actionPanel.addView(audioButton);
 
-        bubbleView = new TextView(this);
-        bubbleView.setText("CS");
-        bubbleView.setTextColor(resolveOnAccentColor());
-        bubbleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        bubbleView.setGravity(Gravity.CENTER);
-        bubbleView.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        bubbleView = new android.widget.ImageView(this);
+        bubbleView.setImageResource(R.mipmap.ic_launcher);
+        bubbleView.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         bubbleView.setBackground(makeBubbleBackground());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             bubbleView.setElevation(dpScaled(6));
@@ -169,7 +169,7 @@ public class OverlayControlService extends Service {
     }
 
     private int audioStateLabelRes() {
-        return ControlActionHelper.isVideoAudioState(this)
+        return videoAudioActive
                 ? R.string.overlay_action_audio_video
                 : R.string.overlay_action_audio_mic;
     }
@@ -182,6 +182,7 @@ public class OverlayControlService extends Service {
 
     private void toggleExpanded() {
         isExpanded = !isExpanded;
+        videoAudioActive = ControlActionHelper.isVideoAudioState(this);
         updateAudioStateLabel();
         if (actionPanel != null) {
             actionPanel.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
