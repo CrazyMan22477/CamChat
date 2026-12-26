@@ -1,0 +1,109 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "First run only: copy the patched upstream source into the repo"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Seed the repository from upstream plus the patch
+        if: ${{ inputs.seed }}
+        run: |
+          set -e
+          base64 -d "$GITHUB_WORKSPACE/patch.gz.b64" | gunzip > /tmp/elhelw.patch
+          git clone --quiet https://github.com/zensu357/Android-CamSwap-OpenSource.git /tmp/upstream
+          cd /tmp/upstream
+          git checkout --quiet ba6653882289a954d5ec7a0715128c7662d49867
+          git apply --binary /tmp/elhelw.patch
+          git submodule update --init --recursive --quiet
+          find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          rsync -a --delete --exclude '.git' --exclude '.github' /tmp/upstream/ "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          rm -f .gitmodules
+          git config user.name "abooda-elhelw"
+          git config user.email "abooda-elhelw@users.noreply.github.com"
+          git add -A
+          git commit -m "ElhelwCam: upstream ba66538 plus the four changes"
+          git push origin HEAD:main
+          echo "seeded: $(git ls-files | wc -l) files"
+
+      - name: Raise the build heap
+        run: |
+          set -e
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8/' gradle.properties
+          head -2 gradle.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install SDK packages
+        run: |
+          set -e
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
+
+      - name: Build release APK
+        run: |
+          set -e
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease
+          ls -l app/build/outputs/apk/release/
+
+      - name: Sign the APK
+        env:
+          SIGNING_BUNDLE: ${{ secrets.SIGNING_BUNDLE }}
+        run: |
+          set -e
+          mkdir -p /tmp/sign
+          echo "$SIGNING_BUNDLE" | base64 -d > /tmp/sign/bundle.tgz
+          tar -xzf /tmp/sign/bundle.tgz -C /tmp/sign
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/apksigner" sign --ks /tmp/sign/release.jks \
+            --ks-pass "pass:camswap12345" --key-pass "pass:camswap12345" \
+            --ks-key-alias "camswap" \
+            --out MirageCam-1.0.apk "$APK"
+          "$BT/apksigner" verify --print-certs MirageCam-1.0.apk
+          sha256sum MirageCam-1.0.apk
+
+      - name: Inspect the identity
+        run: |
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK=MirageCam-1.0.apk
+          {
+            echo "### Identity read back from the built file"
+            "$BT/aapt2" dump badging "$APK" | grep -iE "^package:|^application:" | head -5
+            "$BT/apksigner" verify --print-certs "$APK" | grep -i "Signer #1 certificate SHA-256" | head -2
+            echo ""
+            echo "sha256: $(sha256sum "$APK" | cut -d' ' -f1)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: miragecam-apk
+          path: MirageCam-1.0.apk
+          if-no-files-found: error
+
+      - name: Stage the release as a draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh release delete v1.0 --yes 2>/dev/null || true
+          gh release create v1.0 MirageCam-1.0.apk --draft \
+            --title "MirageCam 1.0" \
+            --notes "الواجهة عربي مع اختيار اللغة، تدوير الفيديو بقى شغال من الإعدادات، اسم وشكل جديد، ومن غير زرار قناة التلجرام."
