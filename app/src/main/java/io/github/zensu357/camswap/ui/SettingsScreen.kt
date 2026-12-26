@@ -510,13 +510,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     onClick = { viewModel.setRotationDegrees(uiState.rotationDegrees + 90) }
             )
 
-            SettingsClickRow(
-                    icon = Icons.Default.Info,
-                    title = stringResource(R.string.settings_audio_hook_status),
-                    subtitle = uiState.audioHookStatus,
-                    onClick = { viewModel.loadConfig() }
-            )
-
             SettingsDivider()
 
             SettingsClickRow(

@@ -28,7 +28,6 @@ data class MainUiState(
     val micHookMode: String = "mute",
     val enablePhotoFake: Boolean = false,
     val rotationDegrees: Int = 0,
-    val audioHookStatus: String = "",
 
     val notificationControlEnabled: Boolean = false,
     val overlayControlEnabled: Boolean = false,
@@ -60,27 +59,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadConfig() {
         viewModelScope.launch(Dispatchers.IO) {
             configManager.reload()
-            val app = getApplication<Application>()
-            val statusPrefs = app.getSharedPreferences(
-                    io.github.zensu357.camswap.IpcContract.PREFS_AUDIO_STATUS, Context.MODE_PRIVATE)
-            val statusTs = statusPrefs.getLong("ts", 0L)
-            val audioStatusText = if (statusTs == 0L) {
-                app.getString(R.string.audio_hook_no_report)
-            } else {
-                val head = app.getString(
-                        if (statusPrefs.getBoolean("loaded", false)) R.string.audio_hook_loaded
-                        else R.string.audio_hook_failed)
-                val detail = statusPrefs.getString("detail", "") ?: ""
-                val reads = statusPrefs.getInt("reads", 0)
-                val target = statusPrefs.getString("target", "") ?: ""
-                buildString {
-                    append(head)
-                    if (detail.isNotEmpty()) append(" · ").append(detail)
-                    append(" · ").append(app.getString(R.string.audio_hook_reads, reads))
-                    if (target.isNotEmpty()) append(" · ").append(app.getString(R.string.audio_hook_target, target))
-                }
-            }
-            
             _uiState.update { currentState ->
                 currentState.copy(
                     isModuleDisabled = configManager.getBoolean(ConfigManager.KEY_DISABLE_MODULE, false),
@@ -92,7 +70,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     micHookMode = configManager.getString(ConfigManager.KEY_MIC_HOOK_MODE, ConfigManager.MIC_MODE_MUTE),
                     enablePhotoFake = configManager.getBoolean(ConfigManager.KEY_ENABLE_PHOTO_FAKE, false),
                     rotationDegrees = configManager.getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0),
-                    audioHookStatus = audioStatusText,
                     notificationControlEnabled = configManager.getBoolean(ConfigManager.KEY_NOTIFICATION_CONTROL_ENABLED, false),
                     overlayControlEnabled = configManager.getBoolean(ConfigManager.KEY_OVERLAY_CONTROL_ENABLED, false),
                     targetAppsCount = configManager.targetPackages.size,

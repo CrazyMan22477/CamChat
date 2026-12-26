@@ -29,14 +29,6 @@ public final class IpcContract {
     public static final String METHOD_NEXT = "next";
     public static final String METHOD_PREV = "prev";
     public static final String METHOD_RANDOM = "random";
-    public static final String METHOD_AUDIO_STATUS = "audio_hook_status";
-
-    public static final String EXTRA_AUDIO_LOADED = "audio_loaded";
-    public static final String EXTRA_AUDIO_DETAIL = "audio_detail";
-    public static final String EXTRA_AUDIO_READS = "audio_reads";
-    public static final String EXTRA_AUDIO_TARGET = "audio_target";
-    public static final String EXTRA_AUDIO_TS = "audio_ts";
-    public static final String PREFS_AUDIO_STATUS = "audio_hook_status";
 
     private IpcContract() {
     }

@@ -25,6 +25,8 @@ public class NativeAudioHook {
     private static final String LIB_NAME = "libcamswap-native-hook.so";
     private static volatile String loadedFrom = "";
     private static volatile String lastError = "";
+    private static final java.util.concurrent.atomic.AtomicBoolean failureToastShown =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     /**
      * 初始化 native 音频 Hook。
@@ -51,8 +53,24 @@ public class NativeAudioHook {
             detail = String.valueOf(t);
             LogUtil.log(TAG + " native hook library unavailable: " + t);
         }
-        AudioHookStatus.reportInit(loaded, detail,
-                hostContext != null ? hostContext.getPackageName() : "");
+        if (!loaded) {
+            showFailureToastOnce();
+        }
+    }
+
+    /**
+     * One toast per process, only when the library did not load, so the failure is visible
+     * without opening anything. A successful load stays silent.
+     */
+    private static void showFailureToastOnce() {
+        if (!failureToastShown.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            HookMain.showToast("مكتبة الصوت مش اتحملت — صوت الفيديو مش هيوصل");
+        } catch (Throwable t) {
+            LogUtil.log(TAG + " failure toast failed: " + t);
+        }
     }
 
     /**
