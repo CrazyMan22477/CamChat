@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MirageCam</string>
+    <string name="module_description">وحدة كاميرا وهمية لأندرويد</string>
+    <string name="click_to_go_to_repo">افتح مستودع GitHub</string>
+    <string name="description">افتح المستودع لمتابعة المستجدات والشروحات والملاحظات.</string>
+    <string name="Warning">الاستخدام في أي غرض غير قانوني ممنوع تماماً!! المستخدم يتحمل كامل المسؤولية والتبعات!!</string>
+    <string name="switch1">إظهار تحذير الصلاحيات دائماً</string>
+    <string name="switch2">تعطيل الوحدة مؤقتاً (شغّله للتعطيل)</string>
+    <string name="switch3">تشغيل صوت الفيديو</string>
+    <string name="switch4">إجبار كل التطبيقات على المجلد الخاص</string>
+    <string name="switch5">إخفاء رسائل التوست</string>
+    <string name="permission_switch_text">منح صلاحية التخزين</string>
+    <string name="permission_lack_warn">صلاحيات مطلوبة ناقصة</string>
+    <string name="permission_description">صلاحية التخزين مطلوبة لملف الإعدادات. لو رفضتها هتحتاج تعدّل الإعدادات يدوياً.</string>
+    <string name="positive">موافق</string>
+    <string name="negative">رفض</string>
+    <string name="settings_title">الإعدادات</string>
+
+    <!-- Home Screen Status -->
+    <string name="status_no_permission">بدون صلاحية</string>
+    <string name="status_no_video">مفيش فيديو بديل</string>
+    <string name="status_no_selection">مفيش فيديو مختار</string>
+    <string name="status_working">شغال</string>
+    <string name="status_paused">متوقف</string>
+    <string name="status_label_video">المصدر</string>
+    <string name="status_label_play_mode">الوضع</string>
+    <string name="status_label_mic">المايك</string>
+    <string name="status_label_video_sound">صوت الفيديو</string>
+    <string name="status_label_notification">الإشعارات</string>
+    <string name="status_label_target_apps">التطبيقات المستهدفة</string>
+    <string name="status_value_on">مفتوح</string>
+    <string name="status_value_off">مقفول</string>
+    <string name="status_value_random">وضع عشوائي</string>
+    <string name="status_value_random_play">تشغيل عشوائي</string>
+    <string name="status_value_sequential_play">تشغيل بالترتيب</string>
+    <string name="status_value_mic_mute">كتم</string>
+    <string name="status_value_mic_replace">استبدال الصوت</string>
+    <string name="status_value_mic_sync">تزامن مع الفيديو</string>
+    <string name="status_value_all_apps">كل التطبيقات</string>
+
+    <!-- Manage Screen -->
+    <string name="tab_video_manage">الفيديوهات</string>
+    <string name="tab_image_manage">الصور</string>
+    <string name="tab_audio_manage">الأصوات</string>
+    <string name="desc_add_media">إضافة ملف</string>
+    <string name="stats_video_format">الإجمالي: %1$d | الحجم: %2$.2f ميجا | المدة: %3$s</string>
+    <string name="stats_image_format">الإجمالي: %1$d | الحجم: %2$.2f ميجا</string>
+    <string name="stats_audio_format">الإجمالي: %1$d | الحجم: %2$.2f ميجا</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_category_mode">تبديل الوضع</string>
+    <string name="settings_category_general">إعدادات عامة</string>
+    <string name="settings_notification_control">تشغيل التحكم من الإشعار</string>
+    <string name="settings_notification_control_desc">تبديل الفيديو بسرعة من الإشعار</string>
+    <string name="settings_overlay_control">تشغيل الزر العائم</string>
+    <string name="settings_overlay_control_desc">زر عائم بيتحرك، تفتحه تبدّل الفيديو أو تلف الصورة</string>
+    <string name="settings_overlay_permission_desc">محتاج صلاحية الظهور فوق التطبيقات للزر العائم</string>
+    <string name="settings_play_sound">تشغيل الصوت</string>
+    <string name="settings_play_sound_desc">تشغيل صوت الفيديو الأصلي وقت الاستبدال</string>
+    <string name="settings_mic_hook">التحكم في المايك</string>
+    <string name="settings_mic_hook_desc">اعتراض صوت المايك لاستبداله أو كتمه</string>
+    <string name="mic_mode_mute">كتم</string>
+    <string name="mic_mode_mute_desc">يخرج صوت فاضي، مفيش حاجة تتسمع</string>
+    <string name="mic_mode_replace">استبدال الصوت</string>
+    <string name="mic_mode_replace_desc">يشغّل ملف صوت تختاره (حط Mic.mp3 في DCIM/Camera1/)</string>
+    <string name="mic_mode_video_sync">تزامن مع الفيديو</string>
+    <string name="mic_mode_video_sync_desc">يشغّل صوت الفيديو الحالي</string>
+    <string name="settings_random_play">تشغيل عشوائي</string>
+    <string name="settings_random_play_desc">يشغّل فيديو عشوائي من القائمة</string>
+    <string name="settings_category_advanced">إعدادات متقدمة</string>
+    <string name="settings_disable_module">تعطيل الوحدة</string>
+    <string name="settings_disable_module_desc">تعطيل كل وظائف الاعتراض مؤقتاً</string>
+
+    <!-- Additional Settings -->
+    <string name="settings_force_private_dir">إجبار المجلد الخاص</string>
+    <string name="settings_force_private_dir_desc">بيحل مشاكل قراءة الملفات في بعض التطبيقات</string>
+    <string name="settings_disable_toast">إخفاء التوست</string>
+    <string name="settings_disable_toast_desc">يخفي كل رسائل التوست</string>
+    <string name="settings_enable_photo_fake">تفعيل استبدال الصور</string>
+    <string name="settings_enable_photo_fake_desc">يعترض طلبات الصورة الثابتة ويحط إطار الفيديو (استهلاك أعلى)</string>
+    <string name="settings_system_permission">صلاحيات النظام</string>
+    <string name="settings_system_permission_desc">إدارة صلاحيات التخزين والإشعارات</string>
+    <string name="settings_export_logs">تصدير سجل التشغيل</string>
+    <string name="settings_export_logs_desc">يحتاج روت | اضغط مطوّل لمسح السجل</string>
+    <string name="settings_export_logs_success">تم تصدير السجل</string>
+    <string name="settings_export_logs_failed">فشل تصدير السجل، تأكد من صلاحية الروت</string>
+    <string name="settings_clear_logs_success">تم مسح سجل التشغيل</string>
+    <string name="settings_clear_logs_failed">فشل مسح السجل، تأكد من صلاحية الروت</string>
+    <string name="settings_residual_clean">فحص وتنظيف الآثار</string>
+    <string name="settings_residual_clean_desc">يفحص وينظّف بقايا الكاميرا الوهمية والمسارات الحساسة</string>
+    <string name="residual_scan_title">نتيجة فحص الآثار</string>
+    <string name="residual_clean_all">تنظيف الكل</string>
+    <string name="residual_clean_success">تم تنظيف %1$d أثر</string>
+    <string name="residual_clean_none">مفيش آثار ولا مسارات خطرة. البيئة نضيفة.</string>
+
+    <!-- About Section -->
+    <string name="about_title">عن التطبيق</string>
+    <string name="about_app_name">MirageCam</string>
+    <string name="about_version">الإصدار %s</string>
+    <string name="about_build_time">وقت البناء: %s</string>
+    <string name="about_desc">وحدة كاميرا وهمية على إطار Xposed</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_manage">الوسائط</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Language -->
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_desc">تغيير لغة التطبيق</string>
+    <string name="language_system_default">لغة النظام</string>
+    <string name="language_en">English</string>
+    <string name="language_zh">中文</string>
+    <string name="language_ar">العربية</string>
+    <string name="settings_rotation">تدوير الفيديو</string>
+    <string name="settings_rotation_desc">اضغط تلف الصورة 90 درجة كل مرة</string>
+
+    <!-- Replace Mode -->
+    <string name="settings_replace_mode">وضع الاستبدال</string>
+    <string name="replace_mode_video">وضع الفيديو</string>
+    <string name="replace_mode_video_desc">فيديو بدل صورة الكاميرا والتقاطها</string>
+    <string name="replace_mode_image">وضع الصورة</string>
+    <string name="replace_mode_image_desc">صورة ثابتة بدل صورة الكاميرا والتقاطها</string>
+
+    <!-- Notification Service -->
+    <string name="notif_rotate_label">الدوران:</string>
+    <string name="notif_rotate_offset">زاوية الدوران: </string>
+    <string name="notif_action_prev">السابق</string>
+    <string name="notif_action_next">التالي</string>
+    <string name="notif_action_exit">خروج</string>
+    <string name="notif_channel_name">خدمة تحكم MirageCam</string>
+    <string name="notif_channel_desc">عرض التحكم في فيديو MirageCam</string>
+    <string name="overlay_action_rotate">دوران</string>
+    <string name="overlay_action_close">إغلاق</string>
+
+    <!-- Home Screen - Version Card -->
+    <string name="version_current">الإصدار الحالي</string>
+    <string name="version_latest">آخر إصدار</string>
+    <string name="version_check_github">اضغط للمتابعة على GitHub</string>
+
+    <!-- Home Screen - Status Card -->
+    <string name="status_module_inactive">الوحدة مش مفعّلة</string>
+    <string name="status_activate_hint">فعّل الوحدة في مدير Xposed وأعد تشغيل التطبيق</string>
+    <string name="status_grant_permission">منح الصلاحية</string>
+    <string name="status_add_video_hint">ضيف فيديو من صفحة الوسائط</string>
+    <string name="status_select_video_hint">اختار فيديو من صفحة الوسائط</string>
+    <string name="status_no_image">مفيش صورة مضافة</string>
+    <string name="status_no_image_selection">مفيش صورة مختارة</string>
+    <string name="status_add_image_hint">ضيف صور من تبويب الصور في صفحة الوسائط</string>
+    <string name="status_select_image_hint">اختار صورة من تبويب الصور في صفحة الوسائط</string>
+
+    <!-- Home Screen - Support Card -->
+    <string name="support_title">الدعم</string>
+    <string name="support_github">شوف وابعت ملاحظاتك على GitHub</string>
+
+    <!-- Manage Screen -->
+    <string name="media_current_selection">المختار</string>
+
+    <!-- Stream Mode -->
+    <string name="settings_category_stream">إعدادات البث</string>
+    <string name="settings_media_source_type">نوع المصدر</string>
+    <string name="settings_media_source_local">ملف محلي</string>
+    <string name="settings_media_source_stream">بث شبكة</string>
+    <string name="settings_stream_url">رابط البث</string>
+    <string name="settings_stream_url_hint">اكتب رابط rtsp:// أو rtmp:// أو http://</string>
+    <string name="settings_stream_auto_reconnect">إعادة اتصال تلقائية</string>
+    <string name="settings_stream_auto_reconnect_desc">يعيد الاتصال لو البث قطع</string>
+    <string name="settings_stream_local_fallback">رجوع للملف المحلي</string>
+    <string name="settings_stream_local_fallback_desc">لو البث مش متاح يشغّل الفيديو المحلي</string>
+    <string name="settings_stream_transport_hint">بروتوكول RTSP</string>
+    <string name="settings_stream_transport_auto">تلقائي</string>
+    <string name="settings_stream_transport_tcp">TCP</string>
+    <string name="settings_stream_transport_udp">UDP</string>
+    <string name="settings_stream_timeout">مهلة الاتصال</string>
+    <string name="settings_stream_timeout_desc">مهلة الاتصال بالملي ثانية</string>
+    <string name="status_value_stream">بث شبكة</string>
+
+    <!-- Toast / Migration -->
+    <string name="config_migrated">تم ترحيل الإعدادات تلقائياً</string>
+    <string name="root_permission_required">امنح صلاحية الروت لـ MirageCam من مدير الروت (Magisk/KernelSU)</string>
+    <string name="requesting_root_permission">بنطلب صلاحية الروت، اضغط سماح...</string>
+    <string name="root_mode_activated">تم منح الروت، وضع الروت اتفعّل!</string>
+    <string name="root_inject_failed_tip">حقن CameraServer لسه مش جاهز. تأكد أن SELinux على Permissive وجرّب تاني.</string>
+    <string name="root_mode_warning_dialog_title">تنبيه</string>
+    <string name="root_mode_warning_dialog_text">الوضع ده ممكن ما يشتغلش على إصدارات أندرويد الأعلى</string>
+</resources>
