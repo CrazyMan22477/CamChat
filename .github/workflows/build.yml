@@ -76,14 +76,14 @@ jobs:
           "$BT/apksigner" sign --ks /tmp/sign/release.jks \
             --ks-pass "pass:camswap12345" --key-pass "pass:camswap12345" \
             --ks-key-alias "camswap" \
-            --out swap.cam-1.5.apk "$APK"
-          "$BT/apksigner" verify --print-certs swap.cam-1.5.apk
-          sha256sum swap.cam-1.5.apk
+            --out swap.cam-1.6.apk "$APK"
+          "$BT/apksigner" verify --print-certs swap.cam-1.6.apk
+          sha256sum swap.cam-1.6.apk
 
       - name: Inspect the identity
         run: |
           BT="$ANDROID_HOME/build-tools/36.0.0"
-          APK=swap.cam-1.5.apk
+          APK=swap.cam-1.6.apk
           {
             echo "### Identity read back from the built file"
             "$BT/aapt2" dump badging "$APK" | grep -iE "^package:|^application:" | head -5
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: swapcam-apk
-          path: swap.cam-1.5.apk
+          path: swap.cam-1.6.apk
           if-no-files-found: error
 
       - name: Stage the release as a draft
@@ -103,7 +103,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          gh release delete v1.5 --yes 2>/dev/null || true
-          gh release create v1.5 swap.cam-1.5.apk --draft \
-            --title "swap.cam 1.5" \
-            --notes "مكتبة الصوت الأصلية بقت بتتحمّل جوه التطبيق من ملف الـAPK، فالمايك بيقدر ياخد صوت الفيديو ويوصله للتاني. الزر العائم بقى دايرة فيها أيقونة الكاميرا في النص، والزرار بيقول الحالة الشغالة، والفيديو مش معكوس، والواجهة عربي مع اختيار اللغة."
+          gh release delete v1.6 --yes 2>/dev/null || true
+          gh release create v1.6 swap.cam-1.6.apk --draft \
+            --title "swap.cam 1.6" \
+            --notes "مكتبة الصوت بقت بتتحمّل جوه التطبيق من ملف الـAPK، وفي الإعدادات سطر جديد «حالة مكتبة الصوت» بيقول اتحمّلت ولا فشلت ومن أي مسار وكام قراءة وصلت للهوك. الزر العائم دايرة فيها أيقونة الكاميرا، والزرار بيقول الحالة الشغالة، والفيديو مش معكوس، والواجهة عربي."
