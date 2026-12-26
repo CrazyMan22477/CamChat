@@ -282,6 +282,22 @@ public class VideoProvider extends ContentProvider {
             denied.putBoolean(IpcContract.EXTRA_CHANGED, false);
             return denied;
         }
+        if (IpcContract.METHOD_AUDIO_STATUS.equals(method)) {
+            android.os.Bundle report = extras != null ? extras : new android.os.Bundle();
+            getContext().getSharedPreferences(IpcContract.PREFS_AUDIO_STATUS,
+                            android.content.Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("loaded", report.getBoolean(IpcContract.EXTRA_AUDIO_LOADED, false))
+                    .putString("detail", report.getString(IpcContract.EXTRA_AUDIO_DETAIL, ""))
+                    .putInt("reads", report.getInt(IpcContract.EXTRA_AUDIO_READS, 0))
+                    .putString("target", report.getString(IpcContract.EXTRA_AUDIO_TARGET, ""))
+                    .putLong("ts", report.getLong(IpcContract.EXTRA_AUDIO_TS, System.currentTimeMillis()))
+                    .apply();
+            android.os.Bundle ack = new android.os.Bundle();
+            ack.putBoolean(IpcContract.EXTRA_CHANGED, true);
+            return ack;
+        }
+
         configManager.reload();
         boolean changed = false;
 

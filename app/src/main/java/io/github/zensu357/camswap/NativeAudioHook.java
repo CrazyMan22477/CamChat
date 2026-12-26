@@ -24,6 +24,7 @@ public class NativeAudioHook {
     private static final String MODULE_PACKAGE = "io.github.zensu357.camswap";
     private static final String LIB_NAME = "libcamswap-native-hook.so";
     private static volatile String loadedFrom = "";
+    private static volatile String lastError = "";
 
     /**
      * 初始化 native 音频 Hook。
@@ -34,16 +35,24 @@ public class NativeAudioHook {
     }
 
     public static void init(android.content.Context hostContext) {
+        boolean loaded = false;
+        String detail;
         try {
-            if (!loadLibrary(hostContext)) {
-                LogUtil.log(TAG + " native hook library could not be loaded");
-                return;
+            loaded = loadLibrary(hostContext);
+            if (!loaded) {
+                detail = lastError.isEmpty() ? "load failed" : lastError;
+                LogUtil.log(TAG + " native hook library could not be loaded: " + detail);
+            } else {
+                boolean ok = nativeInit();
+                detail = loadedFrom + (ok ? "" : " (nativeInit=false)");
+                LogUtil.log(TAG + " init result=" + ok + " (library: " + loadedFrom + ")");
             }
-            boolean ok = nativeInit();
-            LogUtil.log(TAG + " init result=" + ok + " (library: " + loadedFrom + ")");
         } catch (Throwable t) {
+            detail = String.valueOf(t);
             LogUtil.log(TAG + " native hook library unavailable: " + t);
         }
+        AudioHookStatus.reportInit(loaded, detail,
+                hostContext != null ? hostContext.getPackageName() : "");
     }
 
     /**
@@ -61,10 +70,12 @@ public class NativeAudioHook {
             loadedFrom = "default search path";
             return true;
         } catch (Throwable first) {
+            lastError = "loadLibrary: " + first.getMessage();
             LogUtil.log(TAG + " default load failed (" + first.getMessage() + "), loading from the module APK");
         }
         String apkPath = moduleApkPath(hostContext);
         if (apkPath == null) {
+            lastError = "module APK not found: " + MODULE_PACKAGE;
             LogUtil.log(TAG + " module APK not found for package " + MODULE_PACKAGE);
             return false;
         }
@@ -74,7 +85,8 @@ public class NativeAudioHook {
                 System.load(apkPath + "!/" + entry);
                 loadedFrom = apkPath + "!/" + entry;
                 return true;
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                lastError = "System.load(" + apkPath + "!/" + entry + "): " + t.getMessage();
             }
             String extracted = extract(hostContext, apkPath, entry, abi);
             if (extracted != null) {
@@ -83,6 +95,7 @@ public class NativeAudioHook {
                     loadedFrom = extracted;
                     return true;
                 } catch (Throwable t) {
+                    lastError = "System.load(" + extracted + "): " + t.getMessage();
                     LogUtil.log(TAG + " load from " + extracted + " failed: " + t);
                 }
             }

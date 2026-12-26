@@ -108,6 +108,12 @@
     <string name="about_desc">基于 Xposed 框架的虚拟摄像头模块</string>
     
     <!-- Language -->
+    <string name="settings_audio_hook_status">音频库状态</string>
+    <string name="audio_hook_loaded">已加载</string>
+    <string name="audio_hook_failed">加载失败</string>
+    <string name="audio_hook_reads">读取次数: %1$d</string>
+    <string name="audio_hook_target">来自: %1$s</string>
+    <string name="audio_hook_no_report">暂无报告：请在目标应用中打开一次相机</string>
     <string name="settings_rotation">视频旋转</string>
     <string name="settings_rotation_desc">点击每次旋转 90°</string>
     <string name="settings_language">语言 / Language</string>

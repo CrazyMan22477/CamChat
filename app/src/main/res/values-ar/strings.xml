@@ -113,6 +113,12 @@
     <string name="language_en">English</string>
     <string name="language_zh">中文</string>
     <string name="language_ar">العربية</string>
+    <string name="settings_audio_hook_status">حالة مكتبة الصوت</string>
+    <string name="audio_hook_loaded">اتحمّلت</string>
+    <string name="audio_hook_failed">فشلت</string>
+    <string name="audio_hook_reads">قراءات: %1$d</string>
+    <string name="audio_hook_target">من: %1$s</string>
+    <string name="audio_hook_no_report">مفيش تقرير لسه — افتح الكاميرا في التطبيق المستهدف مرة</string>
     <string name="settings_rotation">تدوير الفيديو</string>
     <string name="settings_rotation_desc">اضغط تلف الصورة 90 درجة كل مرة</string>
 

@@ -348,6 +348,7 @@ public class MicrophoneHandler implements ICameraHandler {
 
     private static void replaceByteArrayResult(Object audioRecord, byte[] buffer, int offset, int result,
             String methodTag) {
+        AudioHookStatus.onRecorderRead();
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
@@ -369,6 +370,7 @@ public class MicrophoneHandler implements ICameraHandler {
 
     private static void replaceShortArrayResult(Object audioRecord, short[] buffer, int offset, int result,
             String methodTag) {
+        AudioHookStatus.onRecorderRead();
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
@@ -596,6 +598,7 @@ public class MicrophoneHandler implements ICameraHandler {
     }
 
     private static void replaceByteBufferResult(Object audioRecord, ByteBuffer buffer, int result, String methodTag) {
+        AudioHookStatus.onRecorderRead();
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
@@ -625,6 +628,7 @@ public class MicrophoneHandler implements ICameraHandler {
 
     private static void replaceFloatArrayResult(Object audioRecord, float[] buffer, int offset, int result,
             String methodTag) {
+        AudioHookStatus.onRecorderRead();
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }

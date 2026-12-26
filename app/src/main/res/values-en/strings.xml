@@ -108,6 +108,12 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Language -->
+    <string name="settings_audio_hook_status">Audio library status</string>
+    <string name="audio_hook_loaded">Loaded</string>
+    <string name="audio_hook_failed">Failed</string>
+    <string name="audio_hook_reads">Reads: %1$d</string>
+    <string name="audio_hook_target">From: %1$s</string>
+    <string name="audio_hook_no_report">No report yet - open the camera once in the target app</string>
     <string name="settings_rotation">Video Rotation</string>
     <string name="settings_rotation_desc">Tap to rotate the video 90°</string>
     <string name="settings_language">Language / 语言</string>
