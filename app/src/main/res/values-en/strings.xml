@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">swap.cam</string>
+    <string name="app_name">CamChat</string>
     <string name="module_description">Android virtual camera module</string>
     <string name="click_to_go_to_repo">Go to GitHub Repo</string>
     <string name="description">Visit the online repo for updates, tutorials, and feedback.</string>
@@ -97,7 +97,7 @@
 
     <!-- About Section -->
     <string name="about_title">About</string>
-    <string name="about_app_name">swap.cam</string>
+    <string name="about_app_name">CamChat</string>
     <string name="about_version">Version %s</string>
     <string name="about_build_time">Build Time: %s</string>
     <string name="about_desc">Virtual Camera Module based on Xposed Framework</string>
@@ -181,7 +181,7 @@
 
     <!-- Toast / Migration -->
     <string name="config_migrated">Configuration migrated automatically</string>
-    <string name="root_permission_required">Please grant Root permission to CamSwap in your Root Manager (Magisk/KernelSU)</string>
+    <string name="root_permission_required">Please grant Root permission to CamChat in your Root Manager (Magisk/KernelSU)</string>
     <string name="requesting_root_permission">Requesting Root permission, please tap Grant...</string>
     <string name="root_mode_activated">Root permission granted! Root mode activated.</string>
     <string name="root_inject_failed_tip">CameraServer injection pending. Ensure SELinux is Permissive and retry.</string>

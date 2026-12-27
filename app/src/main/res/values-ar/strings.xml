@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">swap.cam</string>
+    <string name="app_name">CamChat</string>
     <string name="module_description">وحدة كاميرا وهمية لأندرويد</string>
     <string name="click_to_go_to_repo">افتح مستودع GitHub</string>
     <string name="description">افتح المستودع لمتابعة المستجدات والشروحات والملاحظات.</string>
@@ -96,7 +96,7 @@
 
     <!-- About Section -->
     <string name="about_title">عن التطبيق</string>
-    <string name="about_app_name">swap.cam</string>
+    <string name="about_app_name">CamChat</string>
     <string name="about_version">الإصدار %s</string>
     <string name="about_build_time">وقت البناء: %s</string>
     <string name="about_desc">وحدة كاميرا وهمية على إطار Xposed</string>
@@ -129,8 +129,8 @@
     <string name="notif_action_prev">السابق</string>
     <string name="notif_action_next">التالي</string>
     <string name="notif_action_exit">خروج</string>
-    <string name="notif_channel_name">خدمة تحكم swap.cam</string>
-    <string name="notif_channel_desc">عرض التحكم في فيديو swap.cam</string>
+    <string name="notif_channel_name">خدمة تحكم CamChat</string>
+    <string name="notif_channel_desc">عرض التحكم في فيديو CamChat</string>
     <string name="overlay_action_rotate">دوران</string>
     <string name="overlay_action_audio_mic">المايك</string>
     <string name="overlay_action_audio_video">صوت الفيديو</string>
@@ -180,7 +180,7 @@
 
     <!-- Toast / Migration -->
     <string name="config_migrated">تم ترحيل الإعدادات تلقائياً</string>
-    <string name="root_permission_required">امنح صلاحية الروت لـ swap.cam من مدير الروت (Magisk/KernelSU)</string>
+    <string name="root_permission_required">امنح صلاحية الروت لـ CamChat من مدير الروت (Magisk/KernelSU)</string>
     <string name="requesting_root_permission">بنطلب صلاحية الروت، اضغط سماح...</string>
     <string name="root_mode_activated">تم منح الروت، وضع الروت اتفعّل!</string>
     <string name="root_inject_failed_tip">حقن CameraServer لسه مش جاهز. تأكد أن SELinux على Permissive وجرّب تاني.</string>
