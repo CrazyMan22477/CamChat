@@ -97,5 +97,5 @@ jobs:
         run: |
           set -e
           gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS.txt \
-            --title "CamSwap $GITHUB_REF_NAME" \
+            --title "CamChat $GITHUB_REF_NAME" \
             --notes "Built from $GITHUB_SHA. Install the universal APK, or the armeabi-v7a build if the target app runs as a 32-bit process."
