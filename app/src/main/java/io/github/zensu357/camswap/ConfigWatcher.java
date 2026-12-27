@@ -9,6 +9,7 @@ import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
 
+import io.github.zensu357.camswap.utils.AudioDataProvider;
 import io.github.zensu357.camswap.utils.LogUtil;
 import io.github.zensu357.camswap.utils.VideoManager;
 
@@ -133,6 +134,9 @@ public final class ConfigWatcher {
         boolean oldFpd = config.getBoolean(ConfigManager.KEY_FORCE_PRIVATE_DIR, false);
         int oldRotation = config.getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
         boolean oldPlaySound = config.getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
+        String oldAudio = config.getString(ConfigManager.KEY_SELECTED_AUDIO, "");
+        boolean oldMicHook = config.getBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false);
+        String oldMicMode = config.getString(ConfigManager.KEY_MIC_HOOK_MODE, ConfigManager.MIC_MODE_MUTE);
         // Stream config snapshots
         String oldSourceType = config.getString(ConfigManager.KEY_MEDIA_SOURCE_TYPE, ConfigManager.MEDIA_SOURCE_LOCAL);
         String oldStreamUrl = config.getString(ConfigManager.KEY_STREAM_URL, "");
@@ -146,6 +150,9 @@ public final class ConfigWatcher {
         boolean newFpd = config.getBoolean(ConfigManager.KEY_FORCE_PRIVATE_DIR, false);
         int newRotation = config.getInt(ConfigManager.KEY_VIDEO_ROTATION_OFFSET, 0);
         boolean newPlaySound = config.getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false);
+        String newAudio = config.getString(ConfigManager.KEY_SELECTED_AUDIO, "");
+        boolean newMicHook = config.getBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false);
+        String newMicMode = config.getString(ConfigManager.KEY_MIC_HOOK_MODE, ConfigManager.MIC_MODE_MUTE);
         // Stream config new values
         String newSourceType = config.getString(ConfigManager.KEY_MEDIA_SOURCE_TYPE, ConfigManager.MEDIA_SOURCE_LOCAL);
         String newStreamUrl = config.getString(ConfigManager.KEY_STREAM_URL, "");
@@ -178,6 +185,15 @@ public final class ConfigWatcher {
             if (oldRotation == newRotation && oldPlaySound == newPlaySound) {
                 LogUtil.log("【CS】配置更新: 无变化");
             }
+        }
+
+        // 音频/麦克风设置单独处理：换音频文件或换模式时要丢掉已解码的缓存，
+        // 否则通话中改设置完全不会生效。
+        if (!oldAudio.equals(newAudio) || oldMicHook != newMicHook || !oldMicMode.equals(newMicMode)) {
+            LogUtil.log("【CS】配置更新: 麦克风设置 audio=" + newAudio
+                    + " hook=" + newMicHook + " mode=" + newMicMode);
+            AudioDataProvider.release();
+            NativeAudioHook.syncGate();
         }
     }
 

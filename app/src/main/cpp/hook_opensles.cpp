@@ -3,8 +3,10 @@
 #include <android/log.h>
 #include <dlfcn.h>
 #include <cstring>
+#include <deque>
 #include <unordered_map>
 #include <mutex>
+#include <utility>
 #include <SLES/OpenSLES.h>
 #include <SLES/OpenSLES_Android.h>
 #include "dobby.h"
@@ -23,6 +25,9 @@ struct RecorderCallbackInfo {
     // Last enqueued buffer info
     void* lastBuffer;
     SLuint32 lastBufferSize;
+    // 已入队、尚未回调的缓冲区（先入先出）。回调到达时填的是最早那个，
+    // 不是最后入队的那个；双缓冲下两者不同，填错就会把真麦克风数据送出去。
+    std::deque<std::pair<void*, SLuint32>> pending;
     // Audio params
     SLuint32 sampleRate;   // milliHz (e.g. 44100000)
     SLuint32 channels;
@@ -100,30 +105,45 @@ static bool g_object_vtable_hooked = false;
 // ============================================================
 
 static void wrapped_bq_callback(SLAndroidSimpleBufferQueueItf bq, void* context) {
-    RecorderCallbackInfo info{};
+    slAndroidSimpleBufferQueueCallback originalCallback = nullptr;
+    void* originalContext = nullptr;
+    void* target = nullptr;
+    SLuint32 targetSize = 0;
+    int sampleRate = 44100;
+    int channels = 1;
+
     {
         std::lock_guard<std::mutex> lock(g_sl_mutex);
         auto it = g_recorder_map.find(bq);
         if (it != g_recorder_map.end()) {
-            info = it->second;
+            RecorderCallbackInfo& info = it->second;
+            originalCallback = info.originalCallback;
+            originalContext = info.originalContext;
+            // 回调对应最早入队的那个缓冲区
+            if (!info.pending.empty()) {
+                target = info.pending.front().first;
+                targetSize = info.pending.front().second;
+                info.pending.pop_front();
+            } else if (info.lastBuffer != nullptr && info.lastBufferSize > 0) {
+                target = info.lastBuffer;
+                targetSize = info.lastBufferSize;
+            }
+            int sr = static_cast<int>(info.sampleRate / 1000); // milliHz → Hz
+            sampleRate = (sr >= 8000 && sr <= 192000) ? sr : 44100;
+            channels = (info.channels >= 1 && info.channels <= 8)
+                    ? static_cast<int>(info.channels) : 1;
         }
     }
 
     // 先尝试替换缓冲区中的真实麦克风数据
     // 如果 fill_fake_pcm 返回 < 0 说明 hook 未启用，保留原始数据
-    if (info.lastBuffer && info.lastBufferSize > 0) {
-        int sampleRate = info.sampleRate / 1000; // milliHz → Hz
-        if (sampleRate <= 0) sampleRate = 44100;
-        int channels = info.channels;
-        if (channels <= 0) channels = 1;
-
-        fill_fake_pcm(info.lastBuffer, info.lastBufferSize, sampleRate, channels);
-        // return value < 0 means hook disabled — buffer is untouched (passthrough)
+    if (target != nullptr && targetSize > 0) {
+        fill_fake_pcm(target, static_cast<int>(targetSize), sampleRate, channels);
     }
 
     // Call original callback — it will see fake data and typically re-enqueue next buffer
-    if (info.originalCallback) {
-        info.originalCallback(bq, info.originalContext);
+    if (originalCallback) {
+        originalCallback(bq, originalContext);
     }
 }
 
@@ -178,6 +198,11 @@ static SLresult hooked_Enqueue(
         if (it != g_recorder_map.end()) {
             it->second.lastBuffer = const_cast<void*>(pBuffer);
             it->second.lastBufferSize = size;
+            it->second.pending.push_back(std::make_pair(const_cast<void*>(pBuffer), size));
+            // 防止应用漏掉回调时无限增长
+            while (it->second.pending.size() > 8) {
+                it->second.pending.pop_front();
+            }
         }
     }
 

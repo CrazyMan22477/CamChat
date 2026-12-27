@@ -192,12 +192,14 @@ public class VideoManager {
         String selectedAudio = getConfig().getString(
                 ConfigManager.KEY_SELECTED_AUDIO, null);
         if (selectedAudio == null || selectedAudio.isEmpty()) {
-            log("【CS】[Private] 无选中音频文件，跳过音频拷贝");
-            return null;
+            // 没选文件时 Provider 会回退到 Mic.mp3 / 目录里任意音频，照样拷贝。
+            log("【CS】[Private] 未选择音频文件，使用 Provider 的默认音频");
+            selectedAudio = "";
         }
 
         // 使用固定的私有文件名避免特殊字符问题
         File privateAudio = new File(toast_content.getFilesDir(), "vcam_private_audio");
+        File stampFile = new File(toast_content.getFilesDir(), "vcam_private_audio.name");
 
         ParcelFileDescriptor pfd = null;
         try {
@@ -208,8 +210,10 @@ public class VideoManager {
             }
 
             long size = pfd.getStatSize();
-            if (privateAudio.exists() && privateAudio.length() == size) {
-                log("【CS】[Private] 音频文件大小一致，跳过拷贝 (" + size + " bytes)");
+            String stamp = selectedAudio + "|" + size;
+            if (privateAudio.exists() && privateAudio.length() == size
+                    && stamp.equals(readStamp(stampFile))) {
+                log("【CS】[Private] 音频未变化，跳过拷贝 (" + size + " bytes)");
                 return privateAudio.getAbsolutePath();
             }
 
@@ -224,6 +228,7 @@ public class VideoManager {
             }
             fos.close();
             fis.close();
+            writeStamp(stampFile, stamp);
             log("【CS】[Private] 音频拷贝完成 (" + size + " bytes)");
             return privateAudio.getAbsolutePath();
         } catch (Exception e) {
@@ -233,6 +238,34 @@ public class VideoManager {
             if (pfd != null) {
                 try { pfd.close(); } catch (Exception ignored) {}
             }
+        }
+    }
+
+    /** 读缓存标记；读不到返回 null，让调用方重新拷贝。 */
+    private static String readStamp(File file) {
+        try {
+            java.io.FileInputStream in = new java.io.FileInputStream(file);
+            try {
+                byte[] buf = new byte[256];
+                int n = in.read(buf);
+                return n > 0 ? new String(buf, 0, n, "UTF-8") : "";
+            } finally {
+                in.close();
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void writeStamp(File file, String value) {
+        try {
+            java.io.FileOutputStream out = new java.io.FileOutputStream(file);
+            try {
+                out.write(value.getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+        } catch (Exception ignored) {
         }
     }
 

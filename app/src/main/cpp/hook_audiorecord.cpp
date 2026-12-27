@@ -184,6 +184,12 @@ ssize_t hooked_read(void* thiz, void* buffer, size_t size, bool blocking) {
         memcpy(out + i * c->frame_bytes, c->data.data() + src * c->frame_bytes, c->frame_bytes);
     }
     c->pos.store((pos + frames) % c->frames, std::memory_order_relaxed);
+
+    // 请求的字节数不一定正好是整帧：剩下的尾巴清零，否则会残留真实麦克风数据。
+    const size_t covered = frames * c->frame_bytes;
+    if (covered < static_cast<size_t>(n)) {
+        memset(out + covered, 0, static_cast<size_t>(n) - covered);
+    }
     return n;
 }
 

@@ -43,18 +43,58 @@ public class AudioDataProvider {
     // 当前加载的文件路径
     private static String currentFilePath = null;
 
+    // 音频路径缓存：getAudioFilePath() 在每次 AudioRecord.read 里被调用，
+    // 而解析要经过 ContentProvider（binder IPC），直接每次都算会把音频线程拖垮。
+    private static volatile String cachedAudioPath = null;
+    private static volatile long cachedAudioPathAt = 0L;
+    private static volatile boolean cachedAudioPathValid = false;
+    private static final long AUDIO_PATH_TTL_MS = 5000L;
+
     // 同步锁
     private static final Object lock = new Object();
 
     // 默认音频文件名
     public static final String DEFAULT_AUDIO_NAME = "Mic.mp3";
 
+    // ================================================================
+    // Provider 媒体路径
+    //
+    // 正常安装下素材不是目标应用能打开的文件：模块通过自己的 ContentProvider
+    // 提供它，VideoManager.current_video_path 一直是 null（provider 可用时被置空）。
+    // 这两个哨兵路径让音频侧也能向 Provider 要同一份数据，而不是因为没有
+    // 文件路径就放弃。
+    // ================================================================
+    public static final String PROVIDER_VIDEO_PATH = "/proc/self/cmdline";
+    public static final String PROVIDER_AUDIO_PATH = "/proc/self/cmdline#audio";
+
+    /** 该路径是否代表 Provider 流而不是真实文件。 */
+    public static boolean isProviderPath(String path) {
+        return path != null && path.startsWith(PROVIDER_VIDEO_PATH);
+    }
+
     /**
-     * 获取音频文件路径。
-     * 当 force_private_dir 模式时，优先使用私有目录拷贝的音频文件，
-     * 如果没有则通过 ContentProvider 获取并拷贝。
+     * 获取音频文件路径（带 5 秒缓存，供音频线程高频调用）。
+     * 路径来源：media 目录 → Provider 私有副本 → Provider 流 → 旧私有副本 → 公共目录。
      */
     public static String getAudioFilePath() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (cachedAudioPathValid && now - cachedAudioPathAt < AUDIO_PATH_TTL_MS) {
+            return cachedAudioPath;
+        }
+        String resolved = resolveAudioFilePath();
+        cachedAudioPath = resolved;
+        cachedAudioPathAt = now;
+        cachedAudioPathValid = true;
+        return resolved;
+    }
+
+    /** 丢弃路径缓存，下一次调用重新解析（换文件 / 换设置时用）。 */
+    public static void invalidateAudioPathCache() {
+        cachedAudioPathValid = false;
+        cachedAudioPath = null;
+    }
+
+    private static String resolveAudioFilePath() {
         String audioDir = VideoManager.video_path;
         String selectedAudio = VideoManager.getConfig().getString(
                 io.github.zensu357.camswap.ConfigManager.KEY_SELECTED_AUDIO, null);
@@ -65,49 +105,48 @@ public class AudioDataProvider {
             return localResult;
         }
 
-        // 2. force_private_dir 模式下，尝试查找已拷贝到私有目录的音频
-        boolean forcePrivate = VideoManager.getConfig().getBoolean(
-                io.github.zensu357.camswap.ConfigManager.KEY_FORCE_PRIVATE_DIR, false);
-        if (forcePrivate) {
-            // 检查是否已经有私有目录的音频文件
-            try {
-                android.content.Context ctx = getContextReflection();
-                if (ctx != null) {
-                    java.io.File privateAudio = new java.io.File(ctx.getFilesDir(), "vcam_private_audio");
-                    if (privateAudio.exists() && privateAudio.length() > 0) {
-                        LogUtil.log(TAG + " 使用私有目录音频: " + privateAudio.getAbsolutePath());
-                        return privateAudio.getAbsolutePath();
-                    }
-                }
-            } catch (Exception e) {
-                LogUtil.log(TAG + " 检查私有目录音频失败: " + e);
-            }
-
-            // 尝试通过 ContentProvider 拷贝
-            LogUtil.log(TAG + " 本地目录无音频文件 (dir=" + audioDir
-                    + ", selected=" + selectedAudio + ")，尝试通过 Provider 拷贝");
-            String privatePath = VideoManager.copyAudioToPrivateDir();
-            if (privatePath != null) {
-                LogUtil.log(TAG + " Provider 拷贝音频成功: " + privatePath);
-                return privatePath;
-            }
-
-            // 3. 也尝试在原始公共目录查找（forcePrivate 但实际文件可能没被重定向）
-            String publicDir = io.github.zensu357.camswap.ConfigManager.DEFAULT_CONFIG_DIR;
-            if (!publicDir.equals(audioDir)) {
-                localResult = findAudioInDir(publicDir, selectedAudio);
-                if (localResult != null) {
-                    LogUtil.log(TAG + " 在公共目录找到音频: " + localResult);
-                    return localResult;
-                }
-            }
-
-            LogUtil.log(TAG + " ⚠ 所有路径均未找到音频文件！selected=" + selectedAudio);
-        } else {
-            LogUtil.log(TAG + " 本地目录无音频文件 (dir=" + audioDir
-                    + ", selected=" + selectedAudio + ")");
+        // 2. 通过 ContentProvider 拿一份私有副本。
+        // 目标应用通常没有存储权限读 DCIM/Camera1，素材实际由模块的 Provider 提供。
+        // 以前这一步只在 force_private_dir 打开时才做，默认设置下音频永远找不到，
+        // 麦克风 Hook 就落到静音分支，对方只能听到静音。
+        String privatePath = VideoManager.copyAudioToPrivateDir();
+        if (privatePath != null) {
+            LogUtil.log(TAG + " 使用 Provider 私有副本音频: " + privatePath);
+            return privatePath;
         }
 
+        // 3. 私有副本失败时，直接向 Provider 要流（解码器用 PFD 读，不落地文件）。
+        if (VideoManager.isUsingProviderBackedVideo() || VideoManager.isProviderAvailable()) {
+            LogUtil.log(TAG + " 使用 Provider 音频流: " + PROVIDER_AUDIO_PATH);
+            return PROVIDER_AUDIO_PATH;
+        }
+
+        // 4. 旧版本留下的私有副本（force_private_dir）
+        try {
+            android.content.Context ctx = getContextReflection();
+            if (ctx != null) {
+                java.io.File privateAudio = new java.io.File(ctx.getFilesDir(), "vcam_private_audio");
+                if (privateAudio.exists() && privateAudio.length() > 0) {
+                    LogUtil.log(TAG + " 使用已存在的私有目录音频: " + privateAudio.getAbsolutePath());
+                    return privateAudio.getAbsolutePath();
+                }
+            }
+        } catch (Exception e) {
+            LogUtil.log(TAG + " 检查私有目录音频失败: " + e);
+        }
+
+        // 5. 也尝试在原始公共目录查找（配置目录可能和 video_path 不同）
+        String publicDir = io.github.zensu357.camswap.ConfigManager.DEFAULT_CONFIG_DIR;
+        if (!publicDir.equals(audioDir)) {
+            localResult = findAudioInDir(publicDir, selectedAudio);
+            if (localResult != null) {
+                LogUtil.log(TAG + " 在公共目录找到音频: " + localResult);
+                return localResult;
+            }
+        }
+
+        LogUtil.log(TAG + " ⚠ 所有路径均未找到音频文件！selected=" + selectedAudio
+                + " dir=" + audioDir + " provider=" + VideoManager.isProviderAvailable());
         return null;
     }
 
@@ -179,9 +218,11 @@ public class AudioDataProvider {
                 return true;
             }
 
-            boolean isVirtualPath = "/proc/self/cmdline".equals(filePath);
+            final boolean providerVideo = PROVIDER_VIDEO_PATH.equals(filePath);
+            final boolean providerAudio = PROVIDER_AUDIO_PATH.equals(filePath);
+            final boolean isProviderPath = providerVideo || providerAudio;
             File file = new File(filePath);
-            if (!isVirtualPath && !file.exists()) {
+            if (!isProviderPath && !file.exists()) {
                 LogUtil.log(TAG + " 音频文件不存在: " + filePath);
                 return false;
             }
@@ -196,12 +237,13 @@ public class AudioDataProvider {
             try {
                 extractor = new MediaExtractor();
 
-                if (isVirtualPath) {
-                    providerPfd = VideoManager.getVideoPFD();
+                if (isProviderPath) {
+                    providerPfd = providerVideo ? VideoManager.getVideoPFD()
+                            : VideoManager.getAudioPFD();
                     if (providerPfd != null) {
                         extractor.setDataSource(providerPfd.getFileDescriptor());
                     } else {
-                        LogUtil.log(TAG + " 无法获取 Provider 的 FileDescriptor 进行音频解码");
+                        LogUtil.log(TAG + " 无法获取 Provider 的 FileDescriptor 进行音频解码: " + filePath);
                         return false;
                     }
                 } else {
@@ -412,6 +454,7 @@ public class AudioDataProvider {
             playbackPosition = 0;
             audioDurationMs = 0;
         }
+        invalidateAudioPathCache();
         NativeAudioHook.clearPcm();
     }
 

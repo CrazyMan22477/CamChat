@@ -97,11 +97,8 @@ public class MicrophoneHandler implements ICameraHandler {
 
     private static boolean isMicHookEnabled() {
         try {
-            // The microphone is only touched while the clip's audio is the active source.
-            // In the mic state the whole path stays untouched: original buffers, no fill, no delay.
-            if (!VideoManager.getConfig().getBoolean(ConfigManager.KEY_PLAY_VIDEO_SOUND, false)) {
-                return false;
-            }
+            // 麦克风替换是独立开关。以前这里还要求 play_video_sound（本机扬声器）打开，
+            // 于是通话时关掉外放（最自然的做法）就会静默关掉替换，对方听到的仍然是真麦克风。
             return VideoManager.getConfig().getBoolean(ConfigManager.KEY_ENABLE_MIC_HOOK, false);
         } catch (Exception e) {
             return false;
@@ -135,7 +132,8 @@ public class MicrophoneHandler implements ICameraHandler {
             int count = audioPathNullLogCount.getAndIncrement();
             if (count < 3) {
                 LogUtil.log(TAG + " ⚠ isReplaceMode: audioPath 为 null，音频文件未找到！"
-                        + " video_path=" + VideoManager.video_path);
+                        + " video_path=" + VideoManager.video_path
+                        + " provider=" + VideoManager.isProviderAvailable());
             }
             return false;
         }
@@ -152,6 +150,25 @@ public class MicrophoneHandler implements ICameraHandler {
     }
 
     /**
+     * 交给 AudioDataProvider 解码的「视频音频」路径。
+     * <p>
+     * Provider 模式下视频由模块的 ContentProvider 提供，VideoManager 不保留路径
+     * （current_video_path = null）。以前这里直接 return false，于是 video_sync 模式
+     * 总是落到静音分支，对方只能听到静音。现在改为返回 Provider 哨兵路径，由
+     * AudioDataProvider 向 Provider 要同一份流。
+     */
+    private static String resolveVideoAudioPath() {
+        String videoPath = VideoManager.getCurrentVideoPath();
+        if (videoPath != null) {
+            return videoPath;
+        }
+        if (VideoManager.isUsingProviderBackedVideo() || VideoManager.isProviderAvailable()) {
+            return AudioDataProvider.PROVIDER_VIDEO_PATH;
+        }
+        return null;
+    }
+
+    /**
      * 检查是否为视频同步模式，并确保视频音轨数据已加载。
      * 如果数据尚未就绪，触发异步加载并返回 false。
      */
@@ -165,7 +182,7 @@ public class MicrophoneHandler implements ICameraHandler {
             LogUtil.log("【CS】流模式下 video_sync 不可用，自动降级为静音");
             return false;
         }
-        String videoPath = VideoManager.getCurrentVideoPath();
+        String videoPath = resolveVideoAudioPath();
         if (videoPath == null)
             return false;
 
@@ -190,7 +207,7 @@ public class MicrophoneHandler implements ICameraHandler {
         if (ConfigManager.MIC_MODE_REPLACE.equals(mode)) {
             pathToLoad = AudioDataProvider.getAudioFilePath();
         } else if (ConfigManager.MIC_MODE_VIDEO_SYNC.equals(mode)) {
-            pathToLoad = VideoManager.getCurrentVideoPath();
+            pathToLoad = resolveVideoAudioPath();
         }
         if (pathToLoad != null) {
             preloadAudioFileAsync(pathToLoad);
