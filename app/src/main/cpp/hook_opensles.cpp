@@ -3,6 +3,7 @@
 #include <android/log.h>
 #include <dlfcn.h>
 #include <cstring>
+#include <atomic>
 #include <deque>
 #include <unordered_map>
 #include <mutex>
@@ -63,8 +64,17 @@ typedef SLresult (*fn_Enqueue)(
 static fn_RegisterCallback orig_RegisterCallback = nullptr;
 static fn_Enqueue orig_Enqueue = nullptr;
 
-// Track whether we've already hooked vtable functions
-static bool g_vtable_hooked = false;
+// 分开记录两个 hook 是否真的装上了。以前是一个 g_vtable_hooked，失败也置 true，
+// 于是一次失败的 DobbyHook 会永久关掉 OpenSL ES 这条唯一的采集覆盖路径。
+static std::atomic<bool> g_register_hooked{false};
+static std::atomic<bool> g_enqueue_hooked{false};
+
+// 第一次成功替换时打一行日志，便于用 logcat 判断这条路径到底有没有在工作。
+static std::atomic<bool> g_first_inject_logged{false};
+
+static bool opensles_hooks_ready() {
+    return g_register_hooked.load() && g_enqueue_hooked.load();
+}
 
 // Original slCreateEngine
 typedef SLresult (*fn_slCreateEngine)(
@@ -138,7 +148,11 @@ static void wrapped_bq_callback(SLAndroidSimpleBufferQueueItf bq, void* context)
     // 先尝试替换缓冲区中的真实麦克风数据
     // 如果 fill_fake_pcm 返回 < 0 说明 hook 未启用，保留原始数据
     if (target != nullptr && targetSize > 0) {
-        fill_fake_pcm(target, static_cast<int>(targetSize), sampleRate, channels);
+        const int rc = fill_fake_pcm(target, static_cast<int>(targetSize), sampleRate, channels);
+        if (rc >= 0 && !g_first_inject_logged.exchange(true)) {
+            LOGI("first recorder buffer substituted: %u bytes @%dHz %dch",
+                 targetSize, sampleRate, channels);
+        }
     }
 
     // Call original callback — it will see fake data and typically re-enqueue next buffer
@@ -214,7 +228,8 @@ static SLresult hooked_Enqueue(
 // ============================================================
 
 static bool try_hook_vtable(SLAndroidSimpleBufferQueueItf bq) {
-    if (g_vtable_hooked || !bq) return false;
+    if (!bq) return opensles_hooks_ready();
+    if (opensles_hooks_ready()) return true;
 
     // The OpenSL ES interface is a pointer to a vtable struct.
     // SLAndroidSimpleBufferQueueItf is actually:
@@ -241,26 +256,28 @@ static bool try_hook_vtable(SLAndroidSimpleBufferQueueItf bq) {
     void* registerCb_addr = vtable[0];
     void* enqueue_addr = vtable[2];
 
-    if (registerCb_addr) {
+    if (!g_register_hooked.load() && registerCb_addr) {
         if (DobbyHook(registerCb_addr, reinterpret_cast<dobby_dummy_func_t>(hooked_RegisterCallback),
                        reinterpret_cast<dobby_dummy_func_t*>(&orig_RegisterCallback)) == 0) {
+            g_register_hooked.store(true);
             LOGI("Hooked SLAndroidSimpleBufferQueueItf::RegisterCallback");
         } else {
             LOGE("Failed to hook RegisterCallback");
         }
     }
 
-    if (enqueue_addr) {
+    if (!g_enqueue_hooked.load() && enqueue_addr) {
         if (DobbyHook(enqueue_addr, reinterpret_cast<dobby_dummy_func_t>(hooked_Enqueue),
                        reinterpret_cast<dobby_dummy_func_t*>(&orig_Enqueue)) == 0) {
+            g_enqueue_hooked.store(true);
             LOGI("Hooked SLAndroidSimpleBufferQueueItf::Enqueue");
         } else {
             LOGE("Failed to hook Enqueue");
         }
     }
 
-    g_vtable_hooked = true;
-    return true;
+    // 没装全就保持 false，下一次 GetInterface / slCreateEngine 会再试一次。
+    return opensles_hooks_ready();
 }
 
 // ============================================================
@@ -311,6 +328,7 @@ static SLresult hooked_GetInterface(
 
     SLresult result = orig_GetInterface(self, iid, pInterface);
 
+    SLAndroidSimpleBufferQueueItf recorderBq = nullptr;
     if (result == SL_RESULT_SUCCESS && pInterface) {
         std::lock_guard<std::mutex> lock(g_sl_mutex);
         auto it = g_recorder_objects.find(self);
@@ -324,10 +342,17 @@ static SLresult hooked_GetInterface(
                 auto& info = g_recorder_map[bq];
                 info.sampleRate = it->second.sampleRate;
                 info.channels = it->second.channels;
+                recorderBq = bq;
                 LOGI("GetInterface: marked bq as recorder, sampleRate=%u channels=%u",
                      info.sampleRate, info.channels);
             }
         }
+    }
+
+    // 录音器的 buffer queue 一出现就装 vtable。启动时那个临时录音器探测可能失败
+    // （创建被拒、Realize 失败等），这里才是应用真正创建录音器时唯一的安装点。
+    if (recorderBq != nullptr) {
+        try_hook_vtable(recorderBq);
     }
 
     return result;
@@ -513,7 +538,7 @@ static void resolve_vtable_via_temp_recorder() {
     (*recorderObj)->Destroy(recorderObj);
     (*engineObj)->Destroy(engineObj);
 
-    LOGI("vtable resolution via temp recorder %s", g_vtable_hooked ? "succeeded" : "failed");
+    LOGI("vtable resolution via temp recorder %s", opensles_hooks_ready() ? "succeeded" : "failed");
 }
 
 // ============================================================
@@ -531,7 +556,7 @@ static SLresult hooked_slCreateEngine(
     SLresult result = orig_slCreateEngine(pEngine, numOptions, pEngineOptions,
                                           numInterfaces, pInterfaceIds, pInterfaceRequired);
 
-    if (result == SL_RESULT_SUCCESS && !g_vtable_hooked) {
+    if (result == SL_RESULT_SUCCESS && !opensles_hooks_ready()) {
         LOGI("slCreateEngine called — attempting deferred vtable resolution");
         // Try again with the app's engine active
         resolve_vtable_via_temp_recorder();
@@ -554,18 +579,20 @@ void install_opensles_hooks() {
     // Try to resolve vtable immediately
     resolve_vtable_via_temp_recorder();
 
-    if (!g_vtable_hooked) {
-        // Fallback: hook slCreateEngine to do deferred resolution
-        void* sym = dlsym(handle, "slCreateEngine");
-        if (sym) {
-            if (DobbyHook(sym, reinterpret_cast<dobby_dummy_func_t>(hooked_slCreateEngine),
-                           reinterpret_cast<dobby_dummy_func_t*>(&orig_slCreateEngine)) == 0) {
-                LOGI("Hooked slCreateEngine for deferred vtable resolution");
-            } else {
-                LOGE("Failed to hook slCreateEngine");
-            }
+    // 总是挂 slCreateEngine：探测失败时由它在下一次引擎创建时再试一次；探测成功时
+    // 它仍然无害，只是提前返回。
+    void* sym = dlsym(handle, "slCreateEngine");
+    if (sym) {
+        if (DobbyHook(sym, reinterpret_cast<dobby_dummy_func_t>(hooked_slCreateEngine),
+                       reinterpret_cast<dobby_dummy_func_t*>(&orig_slCreateEngine)) == 0) {
+            LOGI("Hooked slCreateEngine for deferred vtable resolution");
+        } else {
+            LOGE("Failed to hook slCreateEngine");
         }
+    } else {
+        LOGE("slCreateEngine symbol not found in libOpenSLES.so");
     }
 
-    LOGI("OpenSL ES hooks installation complete (vtable_hooked=%d)", g_vtable_hooked);
+    LOGI("OpenSL ES hooks installation complete (register=%d enqueue=%d)",
+         g_register_hooked.load() ? 1 : 0, g_enqueue_hooked.load() ? 1 : 0);
 }
