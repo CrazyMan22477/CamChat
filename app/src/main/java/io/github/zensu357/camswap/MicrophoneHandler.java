@@ -51,6 +51,17 @@ public class MicrophoneHandler implements ICameraHandler {
     // 异步加载标记：使用 AtomicBoolean 防止竞态条件导致重复提交加载任务
     private static final AtomicBoolean asyncLoadingInProgress = new AtomicBoolean(false);
 
+    // 每 64 次 read 复查一次 native 路径是否真的在替换缓冲区。装好 hook 不代表它会触发：
+    // OpenSL ES 的采集走 AudioRecord 的回调模式，从不调用 read()。只看“装上了”就让位，
+    // 对方听到的会是真麦克风。
+    private static final AtomicInteger nativeRecheckTick = new AtomicInteger(0);
+
+    private static void maybeRecheckNativePath() {
+        if ((nativeRecheckTick.incrementAndGet() & 63) == 0) {
+            NativeAudioHook.refreshActiveNow();
+        }
+    }
+
     /**
      * 存储每个 AudioRecord 实例的构造参数
      * 使用 ConcurrentHashMap 防止 GC 过早回收导致参数丢失，
@@ -368,6 +379,7 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        maybeRecheckNativePath();
         if (NativeAudioHook.isNativeRecordPathActive()) {
             return; // libaudioclient hook already substituted this buffer
         }
@@ -392,6 +404,7 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        maybeRecheckNativePath();
         if (NativeAudioHook.isNativeRecordPathActive()) {
             return; // libaudioclient hook already substituted this buffer
         }
@@ -629,6 +642,7 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        maybeRecheckNativePath();
         if (NativeAudioHook.isNativeRecordPathActive()) {
             return; // libaudioclient hook already substituted this buffer
         }
@@ -661,6 +675,7 @@ public class MicrophoneHandler implements ICameraHandler {
         if (!isMicHookEnabled() || result <= 0 || buffer == null) {
             return;
         }
+        maybeRecheckNativePath();
         if (NativeAudioHook.isNativeRecordPathActive()) {
             return; // libaudioclient hook already substituted this buffer
         }

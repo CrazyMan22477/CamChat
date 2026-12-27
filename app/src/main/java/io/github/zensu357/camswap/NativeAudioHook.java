@@ -302,9 +302,19 @@ public class NativeAudioHook {
         refreshActive();
     }
 
-    /** Cheap volatile read for the Java read hooks: skip their own substitution when native runs. */
+    /**
+     * Cheap volatile read for the Java read hooks: skip their own substitution when the native
+     * hook is demonstrably doing the work. This is deliberately based on observed substitutions,
+     * not on whether the hook installed: OpenSL ES capture never calls AudioRecord::read, so an
+     * installed hook can be silent, and standing down for it would leak the real microphone.
+     */
     public static boolean isNativeRecordPathActive() {
         return recordPathActive;
+    }
+
+    /** Re-checks the native path on the audio thread's behalf (called every N reads). */
+    static void refreshActiveNow() {
+        refreshActive();
     }
 
     private static void refreshActive() {

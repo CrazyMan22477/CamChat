@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <cstring>
+#include <ctime>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -44,6 +45,27 @@ std::atomic<ConvBuffer*> g_active{nullptr};
 std::atomic<bool> g_read_hooked{false};
 std::atomic<bool> g_stop_hooked{false};
 std::atomic<bool> g_detect_started{false};
+
+// 替换次数与最后一次替换的时间戳。装好 hook 不等于它会被调用：OpenSL ES 的采集走
+// AudioRecord 的回调模式（TRANSFER_CALLBACK），从头到尾不调用 read()，所以这条
+// native 路径必须能证明自己真的替换过，才允许 Java 侧的 read hook 让位。
+std::atomic<uint64_t> g_inject_count{0};
+std::atomic<int64_t> g_last_inject_ms{0};
+
+int64_t monotonic_ms() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<int64_t>(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+}
+
+void note_substitution(size_t bytes, int channels) {
+    g_last_inject_ms.store(monotonic_ms(), std::memory_order_relaxed);
+    const uint64_t count = g_inject_count.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (count == 1) {
+        LOGI("first substitution: %zu bytes (%d Hz, %d ch)", bytes,
+             g_stream_rate.load(std::memory_order_relaxed), channels);
+    }
+}
 
 std::mutex g_all_mutex;
 std::vector<ConvBuffer*> g_all;  // 保留旧缓冲，避免音频线程读到已释放内存
@@ -190,6 +212,7 @@ ssize_t hooked_read(void* thiz, void* buffer, size_t size, bool blocking) {
     if (covered < static_cast<size_t>(n)) {
         memset(out + covered, 0, static_cast<size_t>(n) - covered);
     }
+    note_substitution(static_cast<size_t>(n), c->channels);
     return n;
 }
 
@@ -260,6 +283,7 @@ void audiorecord_set_source_pcm(const int16_t* data, size_t samples, int sample_
     g_src_channels = channels;
     g_active.store(nullptr, std::memory_order_release);
     g_detect_started.store(false);
+    g_last_inject_ms.store(0, std::memory_order_relaxed);
     LOGI("source pcm set: %zu samples @%dHz %dch", samples, sample_rate, channels);
     rebuild_locked();
 }
@@ -271,6 +295,7 @@ void audiorecord_clear_source_pcm() {
     g_src_rate = 0;
     g_src_channels = 0;
     g_active.store(nullptr, std::memory_order_release);
+    g_last_inject_ms.store(0, std::memory_order_relaxed);
     LOGI("source pcm cleared");
 }
 
@@ -295,9 +320,13 @@ void audiorecord_set_inject_enabled(bool enabled) {
 }
 
 bool audiorecord_hook_active() {
-    return g_read_hooked.load(std::memory_order_relaxed) &&
-           g_enabled.load(std::memory_order_relaxed) &&
-           g_active.load(std::memory_order_acquire) != nullptr;
+    if (!g_read_hooked.load(std::memory_order_relaxed)) return false;
+    if (!g_enabled.load(std::memory_order_relaxed)) return false;
+    if (g_active.load(std::memory_order_acquire) == nullptr) return false;
+    // 只有最近真的替换过缓冲区才算这条路径在工作。只报告“装好了”会让 Java 侧的
+    // read hook 白白让位给一个从不触发的 hook（OpenSL ES 就不调用 read()）。
+    const int64_t last = g_last_inject_ms.load(std::memory_order_relaxed);
+    return last != 0 && (monotonic_ms() - last) < 2000;
 }
 
 // ============================================================================
