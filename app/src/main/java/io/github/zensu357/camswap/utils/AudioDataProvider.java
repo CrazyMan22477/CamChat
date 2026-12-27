@@ -318,7 +318,22 @@ public class AudioDataProvider {
 
                     // 读取输出数据
                     int outputIndex = codec.dequeueOutputBuffer(bufferInfo, timeoutUs);
-                    if (outputIndex >= 0) {
+                    if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        // 解码器实际输出的采样率/声道数不一定和容器里写的一致（HE-AAC 会上采样，
+                        // 有些编码器把单声道解成立体声）。以前只看容器格式，遇到这种文件时长和
+                        // 播放速度都会错，这里改用解码器报出来的格式。
+                        MediaFormat outFormat = codec.getOutputFormat();
+                        int outRate = outFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                        int outChannels = outFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                        if (outRate > 0 && outChannels > 0
+                                && (outRate != pcmSampleRate || outChannels != pcmChannels)) {
+                            LogUtil.log(TAG + " 解码器输出格式与容器不同: "
+                                    + pcmSampleRate + "Hz/" + pcmChannels + "ch → "
+                                    + outRate + "Hz/" + outChannels + "ch，按输出格式处理");
+                            pcmSampleRate = outRate;
+                            pcmChannels = outChannels;
+                        }
+                    } else if (outputIndex >= 0) {
                         ByteBuffer outputBuffer;
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                             outputBuffer = codec.getOutputBuffer(outputIndex);
@@ -513,6 +528,10 @@ public class AudioDataProvider {
                 buffer[offset + i * 2] = (byte) (converted[i] & 0xFF);
                 buffer[offset + i * 2 + 1] = (byte) ((converted[i] >> 8) & 0xFF);
             }
+            // 不足整帧时尾部会残留 AudioRecord 刚读到的真实麦克风数据，补零避免漏音。
+            if (bytesToFill < size) {
+                Arrays.fill(buffer, offset + bytesToFill, offset + size, (byte) 0);
+            }
             return bytesToFill;
         }
     }
@@ -536,6 +555,9 @@ public class AudioDataProvider {
             short[] converted = getConvertedSamples(size, targetSampleRate, targetChannels);
             int toFill = Math.min(size, converted.length);
             System.arraycopy(converted, 0, buffer, offset, toFill);
+            if (toFill < size) {
+                Arrays.fill(buffer, offset + toFill, offset + size, (short) 0);
+            }
             return toFill;
         }
     }
@@ -561,6 +583,9 @@ public class AudioDataProvider {
             for (int i = 0; i < toFill; i++) {
                 // short (-32768~32767) → float (-1.0~1.0)
                 buffer[offset + i] = converted[i] / 32768.0f;
+            }
+            if (toFill < size) {
+                Arrays.fill(buffer, offset + toFill, offset + size, 0.0f);
             }
             return toFill;
         }
@@ -592,6 +617,9 @@ public class AudioDataProvider {
             }
             temp.flip();
             buffer.put(temp);
+            if (bytesToFill < size) {
+                buffer.put(new byte[size - bytesToFill]);
+            }
             return bytesToFill;
         }
     }
@@ -617,6 +645,10 @@ public class AudioDataProvider {
                 buffer[offset + i * 2] = (byte) (converted[i] & 0xFF);
                 buffer[offset + i * 2 + 1] = (byte) ((converted[i] >> 8) & 0xFF);
             }
+            // 不足整帧时尾部会残留 AudioRecord 刚读到的真实麦克风数据，补零避免漏音。
+            if (bytesToFill < size) {
+                Arrays.fill(buffer, offset + bytesToFill, offset + size, (byte) 0);
+            }
             return bytesToFill;
         }
     }
@@ -632,6 +664,9 @@ public class AudioDataProvider {
             short[] converted = getConvertedSamplesAtPosition(size, targetSampleRate, targetChannels, positionMs);
             int toFill = Math.min(size, converted.length);
             System.arraycopy(converted, 0, buffer, offset, toFill);
+            if (toFill < size) {
+                Arrays.fill(buffer, offset + toFill, offset + size, (short) 0);
+            }
             return toFill;
         }
     }
@@ -648,6 +683,9 @@ public class AudioDataProvider {
             int toFill = Math.min(size, converted.length);
             for (int i = 0; i < toFill; i++) {
                 buffer[offset + i] = converted[i] / 32768.0f;
+            }
+            if (toFill < size) {
+                Arrays.fill(buffer, offset + toFill, offset + size, 0.0f);
             }
             return toFill;
         }
@@ -671,6 +709,9 @@ public class AudioDataProvider {
             }
             temp.flip();
             buffer.put(temp);
+            if (bytesToFill < size) {
+                buffer.put(new byte[size - bytesToFill]);
+            }
             return bytesToFill;
         }
     }

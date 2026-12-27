@@ -16,6 +16,37 @@ Built with Kotlin and Jetpack Compose, CamSwap features cross-process IPC commun
 - Target App Filtering: Limit hook activation to specific applications.
 - Modern Management UI: Clean Material Design 3 interface built with Jetpack Compose.
 
+## Modifications in this repository
+
+This is a modified copy of upstream [MirageCam](https://github.com/abooda-elhelw/MirageCam)
+(release v1.7, commit `3fba2ee`), maintained by
+[CrazyMan22477](https://github.com/CrazyMan22477). Modifications copyright (C) 2026
+CrazyMan22477, under the same GPL-3.0 license. Upstream notices are unchanged; see
+[NOTICE.md](NOTICE.md).
+
+- **The clip's audio now reaches the other party.** The module serves the clip through its
+  own ContentProvider, which leaves `current_video_path` empty. The video players read the
+  provider directly, so the picture worked, but the microphone path only looked for a real
+  file, found none, and filled every capture buffer with silence. The audio side now asks
+  the same provider for the same bytes (`AudioDataProvider`, `MicrophoneHandler`,
+  `VideoManager`).
+- **The microphone hook is no longer tied to "play video sound".** Turning the local
+  speaker off used to switch audio replacement off silently, so the other side heard the
+  real microphone.
+- **Settings changes apply immediately.** Changing the audio file or the microphone mode
+  reloads the clip and re-arms the native gate instead of waiting for an app restart
+  (`ConfigWatcher`).
+- **No real microphone leaks into the replacement.** The OpenSL ES hook filled the last
+  enqueued buffer instead of the one that completed (double buffering), and a read that was
+  not a whole number of frames kept the real microphone bytes in its tail. Both are fixed
+  (`hook_opensles.cpp`, `hook_audiorecord.cpp`), and the Java fill methods zero their tails.
+- **Decoder output format is taken from the decoder.** HE-AAC and similar clips no longer
+  play at the wrong speed when the decoder's output rate or channel count differs from the
+  container's.
+- **Builds.** A universal APK is produced next to the per-ABI splits, so a 32-bit target
+  app gets a matching `armeabi-v7a` library, and the native library loader tries the ABI of
+  the current process first. The GitHub Actions workflow builds and uploads all of them.
+
 ## Prerequisites
 
 - Android 8.0 (API 26) or higher (Android 11+ recommended)

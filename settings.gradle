@@ -5,6 +5,10 @@ pluginManagement {
         maven { url 'https://maven.aliyun.com/repository/public' }
         maven { url 'https://maven.aliyun.com/repository/central' }
         maven { url 'https://maven.aliyun.com/repository/jcenter' }
+        // 官方仓库兜底：GitHub Actions 的 runner 上阿里云镜像偶发超时
+        google()
+        mavenCentral()
+        gradlePluginPortal()
     }
 }
 
@@ -15,6 +19,8 @@ dependencyResolutionManagement {
         maven { url 'https://maven.aliyun.com/repository/public' }
         maven { url 'https://maven.aliyun.com/repository/central' }
         maven { url 'https://maven.aliyun.com/repository/jcenter' }
+        google()
+        mavenCentral()
     }
 }
 rootProject.name = "VCAM"

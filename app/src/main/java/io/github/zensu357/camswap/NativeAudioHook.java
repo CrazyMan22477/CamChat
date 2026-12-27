@@ -110,7 +110,7 @@ public class NativeAudioHook {
             LogUtil.log(TAG + " module APK not found for package " + MODULE_PACKAGE);
             return false;
         }
-        for (String abi : android.os.Build.SUPPORTED_ABIS) {
+        for (String abi : candidateAbis()) {
             String entry = "lib/" + abi + "/" + LIB_NAME;
             try {
                 System.load(apkPath + "!/" + entry);
@@ -132,6 +132,32 @@ public class NativeAudioHook {
             }
         }
         return false;
+    }
+
+    /**
+     * ABI order for loading out of the module APK.
+     *
+     * Build.SUPPORTED_ABIS is the device's list, not this process's: a 32-bit target app on a
+     * 64-bit phone lists arm64-v8a first, and the linker refuses a 64-bit library there. Put the
+     * ABI that matches the current process first so the right entry is tried immediately.
+     */
+    private static String[] candidateAbis() {
+        String[] device = android.os.Build.SUPPORTED_ABIS;
+        boolean is64 = android.os.Process.is64Bit();
+        java.util.List<String> ordered = new java.util.ArrayList<>();
+        for (String abi : device) {
+            boolean abiIs64 = "arm64-v8a".equals(abi) || "x86_64".equals(abi)
+                    || "riscv64".equals(abi) || "mips64".equals(abi);
+            if (abiIs64 == is64) {
+                ordered.add(abi);
+            }
+        }
+        for (String abi : device) {
+            if (!ordered.contains(abi)) {
+                ordered.add(abi);
+            }
+        }
+        return ordered.toArray(new String[0]);
     }
 
     private static String moduleApkPath(android.content.Context hostContext) {
